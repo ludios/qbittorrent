@@ -33,6 +33,7 @@
 #include <condition_variable>
 #include <memory>
 #include <mutex>
+#include <system_error>
 #include <thread>
 #include <vector>
 
@@ -197,20 +198,40 @@ void BitTorrent::BencodeResumeDataStorage::doLoadAll() const
         }
     };
 
-    const int threadCount = std::clamp((QThread::idealThreadCount() - 1), 1, 8);
+    const qsizetype threadCount = std::min<qsizetype>(std::clamp((QThread::idealThreadCount() - 1), 1, 8), count);
     std::vector<std::jthread> threads;
-    threads.reserve(threadCount);
-    for (int i = 0; i < threadCount; ++i)
-        threads.emplace_back(loadNext);
-
-    for (qsizetype i = 0; i < count; ++i)
+    if (threadCount > 1)
     {
-        std::unique_lock lock {resultsMutex};
-        resultLoaded.wait(lock, [&results, i] { return (results[i] != nullptr); });
-        const std::unique_ptr<LoadResumeDataResult> result = std::move(results[i]);
-        lock.unlock();
+        threads.reserve(threadCount);
+        try
+        {
+            for (qsizetype i = 0; i < threadCount; ++i)
+                threads.emplace_back(loadNext);
+        }
+        catch (const std::system_error &)
+        {
+            // Load on the threads that could be created
+        }
+    }
 
-        onResumeDataLoaded(m_registeredTorrents.at(i), std::move(*result));
+    if (threads.empty())
+    {
+        // If at most one loading thread would be used, or if the first one couldn't be
+        // created, load on this thread alone
+        for (const TorrentID &torrentID : asConst(m_registeredTorrents))
+            onResumeDataLoaded(torrentID, load(torrentID));
+    }
+    else
+    {
+        for (qsizetype i = 0; i < count; ++i)
+        {
+            std::unique_lock lock {resultsMutex};
+            resultLoaded.wait(lock, [&results, i] { return (results[i] != nullptr); });
+            const std::unique_ptr<LoadResumeDataResult> result = std::move(results[i]);
+            lock.unlock();
+
+            onResumeDataLoaded(m_registeredTorrents.at(i), std::move(*result));
+        }
     }
 
     emit const_cast<BencodeResumeDataStorage *>(this)->loadFinished();
