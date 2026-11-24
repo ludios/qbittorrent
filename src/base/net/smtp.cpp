@@ -252,10 +252,6 @@ void Smtp::readyRead()
         case StartTLSSent:
             if (code == "220")
             {
-                // Data received before the TLS negotiation was not obtained from the TLS session,
-                // so it must be discarded instead of being parsed as a protected server response.
-                // (RFC 3207, section 4)
-                m_buffer.clear();
                 m_socket->startClientEncryption();
                 ehlo();
             }
