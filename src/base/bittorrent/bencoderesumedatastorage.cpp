@@ -184,9 +184,9 @@ void BitTorrent::BencodeResumeDataStorage::doLoadAll() const
     std::condition_variable resultLoaded;
     std::atomic<qsizetype> nextIndex = 0;
 
-    const auto loadNext = [&]
+    const auto loadNext = [this, count, &results, &resultsMutex, &resultLoaded, &nextIndex]
     {
-        for (qsizetype i = nextIndex++; i < count; i = nextIndex++)
+        for (qsizetype i = nextIndex.fetch_add(1); i < count; i = nextIndex.fetch_add(1))
         {
             auto result = std::make_unique<LoadResumeDataResult>(load(m_registeredTorrents.at(i)));
             {
