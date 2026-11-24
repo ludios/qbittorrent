@@ -1371,10 +1371,12 @@ window.qBittorrent.DynamicTable ??= (() => {
             };
 
             // name, category, tags
+            // Passing options to localeCompare() makes V8 create a collator on every call
+            const nameCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
             this.columns["name"].compareRows = function(row1, row2) {
                 const row1Val = this.getRowValue(row1);
                 const row2Val = this.getRowValue(row2);
-                return row1Val.localeCompare(row2Val, undefined, { numeric: true, sensitivity: "base" });
+                return nameCollator.compare(row1Val, row2Val);
             };
             this.columns["category"].compareRows = this.columns["name"].compareRows;
             this.columns["tags"].compareRows = this.columns["name"].compareRows;
