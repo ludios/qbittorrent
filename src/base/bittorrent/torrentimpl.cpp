@@ -31,6 +31,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <ranges>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -2628,11 +2629,14 @@ void TorrentImpl::updateProgress()
             ++index;
         const int64_t rangeEnd = ((index - 1) * pieceSize) + m_torrentInfo.pieceLength(index - 1);
 
-        while ((firstFileIndex < filesCount)
-                && ((m_torrentInfo.fileOffset(firstFileIndex) + m_torrentInfo.fileSize(firstFileIndex)) <= rangeStart))
+        // The files' end offsets are ordered too, so binary search for the first file that
+        // ends after the run starts. If there is none, the search returns the end iterator
+        // of the iota view, which dereferences to filesCount.
+        firstFileIndex = *std::ranges::partition_point(std::views::iota(firstFileIndex, filesCount)
+                , [this, rangeStart](const int i)
         {
-            ++firstFileIndex;
-        }
+            return (m_torrentInfo.fileOffset(i) + m_torrentInfo.fileSize(i)) <= rangeStart;
+        });
 
         for (int fileIndex = firstFileIndex; fileIndex < filesCount; ++fileIndex)
         {
