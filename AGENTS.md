@@ -99,7 +99,7 @@ To move `prime` to a newer upstream release, rebase it onto that release's tag (
 
 That adds a tag `U-<date>.<n>` on the release commit and a tag `bien-<date>.<n>` on the rebased `prime`, and points the branch `bien` at the rebased `prime`. So `git tag -l 'bien-*'` lists every earlier series of the fork's commits.
 
-Keep each of the fork's changes small and in a commit of its own, so that `prime` rebases with few conflicts. Many of them are the user's preferences that upstream wouldn't take (for example, removing the WebUI's "Resume All" and "Pause All" menu items). Still, follow upstream's style (`CODING_GUIDELINES.md` and `uncrustify.cfg` for C++; for the WebUI, the eslint, stylelint, prettier and js-beautify setup in `src/webui/www/`), and change as few of upstream's lines as you can: each changed line can conflict in a later rebase.
+Many of the fork's changes are the user's preferences that upstream wouldn't take (for example, removing the WebUI's "Resume All" and "Pause All" menu items). Not diverging from upstream is not a priority: change as many of upstream's lines as a change needs, even if a later rebase then has more conflicts to resolve. Still, follow upstream's style (`CODING_GUIDELINES.md` and `uncrustify.cfg` for C++; for the WebUI, the eslint, stylelint, prettier and js-beautify setup in `src/webui/www/`).
 
 Begin the subject of a commit that changes only the WebUI with `WebUI: `, as upstream's commits and the fork's earlier commits do.
 
