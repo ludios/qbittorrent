@@ -31,8 +31,8 @@
 #include <algorithm>
 #include <atomic>
 #include <condition_variable>
+#include <memory>
 #include <mutex>
-#include <optional>
 #include <thread>
 #include <vector>
 
@@ -179,7 +179,7 @@ void BitTorrent::BencodeResumeDataStorage::doLoadAll() const
 
     // Load the resume data on several threads, but pass it on in the order of m_registeredTorrents
     const qsizetype count = m_registeredTorrents.size();
-    std::vector<std::optional<LoadResumeDataResult>> results(count);
+    std::vector<std::unique_ptr<LoadResumeDataResult>> results(count);
     std::mutex resultsMutex;
     std::condition_variable resultLoaded;
     std::atomic<qsizetype> nextIndex = 0;
@@ -188,7 +188,7 @@ void BitTorrent::BencodeResumeDataStorage::doLoadAll() const
     {
         for (qsizetype i = nextIndex++; i < count; i = nextIndex++)
         {
-            LoadResumeDataResult result = load(m_registeredTorrents.at(i));
+            auto result = std::make_unique<LoadResumeDataResult>(load(m_registeredTorrents.at(i)));
             {
                 const std::lock_guard lock {resultsMutex};
                 results[i] = std::move(result);
@@ -206,12 +206,11 @@ void BitTorrent::BencodeResumeDataStorage::doLoadAll() const
     for (qsizetype i = 0; i < count; ++i)
     {
         std::unique_lock lock {resultsMutex};
-        resultLoaded.wait(lock, [&results, i] { return results[i].has_value(); });
-        LoadResumeDataResult result = std::move(*results[i]);
-        results[i].reset();
+        resultLoaded.wait(lock, [&results, i] { return (results[i] != nullptr); });
+        const std::unique_ptr<LoadResumeDataResult> result = std::move(results[i]);
         lock.unlock();
 
-        onResumeDataLoaded(m_registeredTorrents.at(i), std::move(result));
+        onResumeDataLoaded(m_registeredTorrents.at(i), std::move(*result));
     }
 
     emit const_cast<BencodeResumeDataStorage *>(this)->loadFinished();
