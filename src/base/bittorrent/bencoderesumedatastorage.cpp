@@ -28,6 +28,14 @@
 
 #include "bencoderesumedatastorage.h"
 
+#include <algorithm>
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <optional>
+#include <thread>
+#include <vector>
+
 #include <libtorrent/bdecode.hpp>
 #include <libtorrent/entry.hpp>
 #include <libtorrent/read_resume_data.hpp>
@@ -169,8 +177,42 @@ void BitTorrent::BencodeResumeDataStorage::doLoadAll() const
 
     emit const_cast<BencodeResumeDataStorage *>(this)->loadStarted(m_registeredTorrents);
 
-    for (const TorrentID &torrentID : asConst(m_registeredTorrents))
-        onResumeDataLoaded(torrentID, load(torrentID));
+    // Load the resume data on several threads, but pass it on in the order of m_registeredTorrents
+    const qsizetype count = m_registeredTorrents.size();
+    std::vector<std::optional<LoadResumeDataResult>> results(count);
+    std::mutex resultsMutex;
+    std::condition_variable resultLoaded;
+    std::atomic<qsizetype> nextIndex = 0;
+
+    const auto loadNext = [&]
+    {
+        for (qsizetype i = nextIndex++; i < count; i = nextIndex++)
+        {
+            LoadResumeDataResult result = load(m_registeredTorrents.at(i));
+            {
+                const std::lock_guard lock {resultsMutex};
+                results[i] = std::move(result);
+            }
+            resultLoaded.notify_one();
+        }
+    };
+
+    const int threadCount = std::clamp((QThread::idealThreadCount() - 1), 1, 8);
+    std::vector<std::jthread> threads;
+    threads.reserve(threadCount);
+    for (int i = 0; i < threadCount; ++i)
+        threads.emplace_back(loadNext);
+
+    for (qsizetype i = 0; i < count; ++i)
+    {
+        std::unique_lock lock {resultsMutex};
+        resultLoaded.wait(lock, [&results, i] { return results[i].has_value(); });
+        LoadResumeDataResult result = std::move(*results[i]);
+        results[i].reset();
+        lock.unlock();
+
+        onResumeDataLoaded(m_registeredTorrents.at(i), std::move(result));
+    }
 
     emit const_cast<BencodeResumeDataStorage *>(this)->loadFinished();
 }
