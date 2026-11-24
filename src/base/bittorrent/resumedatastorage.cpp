@@ -73,6 +73,10 @@ QList<BitTorrent::LoadedResumeData> BitTorrent::ResumeDataStorage::fetchLoadedRe
 
 void BitTorrent::ResumeDataStorage::onResumeDataLoaded(const TorrentID &torrentID, LoadResumeDataResult loadResumeDataResult) const
 {
-    const QMutexLocker locker {&m_loadedResumeDataMutex};
-    m_loadedResumeData.append({.torrentID = torrentID, .result = std::move(loadResumeDataResult)});
+    {
+        const QMutexLocker locker {&m_loadedResumeDataMutex};
+        m_loadedResumeData.append({.torrentID = torrentID, .result = std::move(loadResumeDataResult)});
+    }
+
+    emit const_cast<ResumeDataStorage *>(this)->resumeDataLoaded();
 }

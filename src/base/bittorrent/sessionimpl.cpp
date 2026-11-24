@@ -1419,9 +1419,26 @@ void SessionImpl::prepareStartup()
         handleLoadedResumeData(context);
     });
 
-    connect(context->startupStorage, &ResumeDataStorage::loadFinished, context, [context]()
+    // If handleLoadedResumeData() finds no loaded resume data while no torrent is being
+    // added, it stops, and only handleIfWaiting calls it again: on resumeDataLoaded and on
+    // loadFinished, if no torrent is being added and no call to it is queued.
+    const auto handleIfWaiting = [this, context]
+    {
+        if ((context->processingResumeDataCount == 0) && !context->isLoadedResumeDataHandlingEnqueued)
+            handleLoadedResumeData(context);
+    };
+
+    connect(context->startupStorage, &ResumeDataStorage::resumeDataLoaded, context, handleIfWaiting);
+
+    connect(context->startupStorage, &ResumeDataStorage::loadFinished, context, [context, handleIfWaiting]()
     {
         context->isLoadFinished = true;
+
+        // If handleIfWaiting had a loadFinished slot of its own, the loading thread would
+        // post an event for each of the two slots, and a queued call of
+        // handleLoadedResumeData() could run between them and end the startup; then
+        // handleIfWaiting would end the startup a second time
+        handleIfWaiting();
     });
 
     connect(this, &SessionImpl::addTorrentAlertsReceived, context, [this, context](const qsizetype alertsCount)
@@ -1458,18 +1475,11 @@ void SessionImpl::handleLoadedResumeData(ResumeSessionContext *context)
 
         if (context->loadedResumeData.isEmpty())
         {
-            if (context->processingResumeDataCount == 0)
-            {
-                if (context->isLoadFinished)
-                {
-                    endStartup(context);
-                }
-                else if (!context->isLoadedResumeDataHandlingEnqueued)
-                {
-                    QMetaObject::invokeMethod(this, [this, context]() { handleLoadedResumeData(context); }, Qt::QueuedConnection);
-                    context->isLoadedResumeDataHandlingEnqueued = true;
-                }
-            }
+            // If startup doesn't end here, this is called again when addTorrentAlertsReceived
+            // reports on the torrents being added, or when more resume data is loaded or
+            // loading finishes
+            if ((context->processingResumeDataCount == 0) && context->isLoadFinished)
+                endStartup(context);
 
             break;
         }

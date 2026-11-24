@@ -69,6 +69,7 @@ namespace BitTorrent
 
     signals:
         void loadStarted(const QList<BitTorrent::TorrentID> &torrents);
+        void resumeDataLoaded();
         void loadFinished();
 
     protected:
