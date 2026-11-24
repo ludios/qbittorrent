@@ -73,10 +73,15 @@ QList<BitTorrent::LoadedResumeData> BitTorrent::ResumeDataStorage::fetchLoadedRe
 
 void BitTorrent::ResumeDataStorage::onResumeDataLoaded(const TorrentID &torrentID, LoadResumeDataResult loadResumeDataResult) const
 {
+    bool wasEmpty = false;
     {
         const QMutexLocker locker {&m_loadedResumeDataMutex};
+        wasEmpty = m_loadedResumeData.isEmpty();
         m_loadedResumeData.append({.torrentID = torrentID, .result = std::move(loadResumeDataResult)});
     }
 
-    emit const_cast<ResumeDataStorage *>(this)->resumeDataLoaded();
+    // fetchLoadedResumeData() takes the whole list, so rather than queueing an event for
+    // each torrent, emit the signal only when appending to an empty list
+    if (wasEmpty)
+        emit const_cast<ResumeDataStorage *>(this)->resumeDataLoaded();
 }
