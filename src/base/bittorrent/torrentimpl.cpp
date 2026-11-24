@@ -2607,27 +2607,41 @@ void TorrentImpl::updateProgress()
     const QBitArray oldPieces = std::exchange(m_pieces, LT::toQBitArray(m_nativeStatus.pieces));
     const QBitArray newPieces = m_pieces ^ oldPieces;
 
+    // Pieces and files are both ordered by offset, so walk the runs of new pieces and the
+    // files together. Calling fileIndicesForPiece() for each new piece would be slow when
+    // many pieces are new: for each file in a piece, it searches the list of file indexes
+    // linearly.
     const int64_t pieceSize = m_torrentInfo.pieceLength();
-    for (qsizetype index = 0; index < newPieces.size(); ++index)
+    const int filesCount = m_torrentInfo.filesCount();
+    int firstFileIndex = 0;
+    qsizetype index = 0;
+    while (index < newPieces.size())
     {
         if (!newPieces.at(index))
-            continue;
-
-        int64_t size = m_torrentInfo.pieceLength(index);
-        int64_t pieceOffset = index * pieceSize;
-
-        for (const int fileIndex : asConst(m_torrentInfo.fileIndicesForPiece(index)))
         {
-            const int64_t fileOffsetInPiece = pieceOffset - m_torrentInfo.fileOffset(fileIndex);
-            const int64_t add = std::min<int64_t>((m_torrentInfo.fileSize(fileIndex) - fileOffsetInPiece), size);
+            ++index;
+            continue;
+        }
 
-            m_filesProgress[fileIndex] += add;
+        const int64_t rangeStart = index * pieceSize;
+        while ((index < newPieces.size()) && newPieces.at(index))
+            ++index;
+        const int64_t rangeEnd = ((index - 1) * pieceSize) + m_torrentInfo.pieceLength(index - 1);
 
-            size -= add;
-            if (size <= 0)
+        while ((firstFileIndex < filesCount)
+                && ((m_torrentInfo.fileOffset(firstFileIndex) + m_torrentInfo.fileSize(firstFileIndex)) <= rangeStart))
+        {
+            ++firstFileIndex;
+        }
+
+        for (int fileIndex = firstFileIndex; fileIndex < filesCount; ++fileIndex)
+        {
+            const int64_t fileStart = m_torrentInfo.fileOffset(fileIndex);
+            if (fileStart >= rangeEnd)
                 break;
 
-            pieceOffset += add;
+            const int64_t fileEnd = fileStart + m_torrentInfo.fileSize(fileIndex);
+            m_filesProgress[fileIndex] += std::min(rangeEnd, fileEnd) - std::max(rangeStart, fileStart);
         }
     }
 }
