@@ -2143,8 +2143,9 @@ void TorrentImpl::handleTorrentChecked()
     {
         qDebug("\"%s\" have just finished checking.", qUtf8Printable(name()));
 
-        // libtorrent keeps no piece priorities for a torrent that has every piece. If the check found
-        // pieces missing from such a torrent, each of them now has only the priority of its files.
+        // libtorrent keeps the piece priorities in a torrent's piece picker, and a torrent that has
+        // every piece normally has none. If the check found pieces missing from such a torrent,
+        // its new piece picker has only the priorities of the files.
         if (m_hasFirstLastPiecePriority && !m_nativeStatus.is_seeding)
             applyFirstLastPiecePriority(true);
 
@@ -2462,8 +2463,9 @@ void TorrentImpl::handleFileError(FileErrorInfo fileError)
 
 void TorrentImpl::handleFilePrioritiesApplied()
 {
-    // libtorrent has finished changing the file priorities, and has given each piece the priority
-    // of its files again. That replaced the piece priorities that prioritizeFiles() had set.
+    // libtorrent has finished changing the file priorities. If they differ from the previous ones,
+    // it has also given each piece the priority of its files again, and so replaced the piece
+    // priorities that prioritizeFiles() had set.
     if (m_hasFirstLastPiecePriority && hasMetadata())
         applyFirstLastPiecePriority(true);
 
