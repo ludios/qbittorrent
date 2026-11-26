@@ -111,7 +111,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                 const needRerender = this.renderedHeight < height;
                 this.renderedHeight = height;
                 if (needRerender)
-                    this.rerender();
+                    this.rerender(this.renderedRows);
             });
             new ResizeObserver(resizeCallback).observe(this.dynamicTableDiv);
         }
@@ -125,7 +125,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                 // rerender on scroll
                 if (this.useVirtualList) {
                     this.renderedOffset = this.dynamicTableDiv.scrollTop;
-                    this.rerender();
+                    this.rerender(this.renderedRows);
                 }
             });
 
@@ -440,7 +440,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             this.colgroup.children[pos].style.width = `${column.width}px`;
             // rerender on column resize
             if (this.useVirtualList)
-                this.rerender();
+                this.rerender(this.renderedRows);
 
             column.onResize?.(column.name);
         }
@@ -856,8 +856,11 @@ window.qBittorrent.DynamicTable ??= (() => {
                 newRowIds.add(`${row.rowId}`);
             }
             for (const rowId of this.rows.keys()) {
-                if (!newRowIds.has(rowId))
+                if (!newRowIds.has(rowId)) {
                     this.rows.delete(rowId);
+                    // it has a row that no longer exists
+                    this.renderedRows = undefined;
+                }
             }
         }
 
@@ -958,7 +961,14 @@ window.qBittorrent.DynamicTable ??= (() => {
             }
         }
 
+        /**
+         * @param {Object[]} rows the rows of the table, filtered and sorted. Callers pass this.renderedRows when the
+         * rows can't have changed since they were rendered (on scrolling, for example), because finding and sorting
+         * the rows of a table with tens of thousands of rows takes too long to do for each scroll event.
+         */
         rerender(rows = this.getFilteredAndSortedRows()) {
+            this.renderedRows = rows;
+
             // set the scrollable height
             const tableHeight = rows.length * this.rowHeight;
             if (tableHeight !== this.previousTableHeight) {
@@ -3155,7 +3165,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                 // rerender on scroll
                 if (this.useVirtualList) {
                     this.renderedOffset = this.dynamicTableDiv.scrollTop;
-                    this.rerender();
+                    this.rerender(this.renderedRows);
                 }
             });
         }
