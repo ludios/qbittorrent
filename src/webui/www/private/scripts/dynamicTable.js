@@ -2577,6 +2577,9 @@ window.qBittorrent.DynamicTable ??= (() => {
             // The file tree goes first: the table makes its list of rows from it, and it would render
             // an empty table as high as the files of the old tree need, and fail to sort it
             this.fileTree.clear();
+            // nor may the next tree be shown in the order of this one's rows
+            this.prevRowsString = null;
+            this.prevFilteredRows = [];
             super.clear();
             this.collapseState.clear();
         }
@@ -2617,6 +2620,12 @@ window.qBittorrent.DynamicTable ??= (() => {
             this.fileTree.setRoot(root);
             for (const node of root.children)
                 this.#addNodeToTable(node, 0, root);
+
+            // the rows of the previous tree that this one has no node for
+            for (const rowId of this.rows.keys()) {
+                if (this.getNode(rowId) === null)
+                    this.rows.delete(rowId);
+            }
         }
 
         #addNodeToTable(node, depth, parent) {
