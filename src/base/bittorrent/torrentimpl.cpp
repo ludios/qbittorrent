@@ -2641,7 +2641,7 @@ void TorrentImpl::updateStatus(const lt::torrent_status &nativeStatus)
         m_completedTime = (m_nativeStatus.completed_time > 0) ? QDateTime::fromSecsSinceEpoch(m_nativeStatus.completed_time, QTimeZone::UTC) : QDateTime();
 
     if (m_nativeStatus.last_seen_complete != oldStatus.last_seen_complete)
-        m_lastSeenComplete = QDateTime::fromSecsSinceEpoch(m_nativeStatus.last_seen_complete, QTimeZone::UTC);
+        m_lastSeenComplete = (m_nativeStatus.last_seen_complete > 0) ? QDateTime::fromSecsSinceEpoch(m_nativeStatus.last_seen_complete, QTimeZone::UTC) : QDateTime();
 
     updateState();
 
