@@ -303,6 +303,10 @@ namespace BitTorrent
 
         void setAutoManaged(bool enable);
 
+        void setFilePath(int index, const Path &path);
+        bool hasOriginalFilePaths(const lt::torrent_info &nativeInfo) const;
+        bool hasIncompleteExtension(int index) const;
+        bool isInUnwantedFolder(int index) const;
         Path makeActualPath(int index, const Path &path) const;
         Path makeUserPath(const Path &path) const;
         void adjustStorageLocation();
@@ -325,8 +329,12 @@ namespace BitTorrent
         mutable lt::torrent_status m_nativeStatus;
         TorrentState m_state = TorrentState::Unknown;
         TorrentInfo m_torrentInfo;
+        // The path of each file as the user sees it (without QB_EXT and UNWANTED_FOLDER_NAME).
+        // While it is empty, each file has the path that the metadata gives it. It is filled when
+        // a file gets another path, which most torrents never do, and that spares them
+        // a Path for each file.
         PathList m_filePaths;
-        // the common root folder of m_filePaths (empty if there is none), once rootPath() has looked for it
+        // the common root folder of the files (empty if there is none), once rootPath() has looked for it
         mutable std::optional<Path> m_rootFolder;
         QHash<lt::file_index_t, int> m_indexMap;
         QList<DownloadPriority> m_filePriorities;

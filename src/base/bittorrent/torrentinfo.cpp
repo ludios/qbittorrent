@@ -28,8 +28,12 @@
 
 #include "torrentinfo.h"
 
+#include <string>
+#include <string_view>
+
 #include <libtorrent/version.hpp>
 
+#include <QtSystemDetection>
 #include <QByteArray>
 #include <QDateTime>
 #include <QString>
@@ -153,6 +157,40 @@ PathList TorrentInfo::filePaths() const
         list << filePath(i);
 
     return list;
+}
+
+Path TorrentInfo::rootFolder() const
+{
+    if (!isValid())
+        return {};
+
+    // libtorrent separates the folders of a path in the way that is native to the OS
+#ifdef Q_OS_WIN
+    const std::string_view separators = "/\\";
+#else
+    const std::string_view separators = "/";
+#endif
+
+    const lt::file_storage &files = m_nativeInfo->orig_files();
+    std::string rootFolder;
+    for (const lt::file_index_t nativeIndex : asConst(m_nativeIndexes))
+    {
+        const std::string filePath = files.file_path(nativeIndex);
+        const std::string::size_type separatorPos = filePath.find_first_of(separators);
+        // if at least one file has no root folder, no common root folder exists
+        if (separatorPos == std::string::npos)
+            return {};
+
+        const std::string_view folder = std::string_view(filePath).substr(0, separatorPos);
+        if (rootFolder.empty())
+            rootFolder = folder;
+        else if (folder != rootFolder)
+            return {};
+    }
+
+    const Path rootFolderPath {rootFolder};
+    Q_ASSERT(rootFolderPath == Path::findRootFolder(filePaths()));
+    return rootFolderPath;
 }
 
 qlonglong TorrentInfo::fileSize(const int index) const

@@ -357,7 +357,6 @@ TorrentImpl::TorrentImpl(SessionImpl *session, const lt::torrent_handle &nativeH
         Q_ASSERT(m_filePaths.isEmpty());
         Q_ASSERT(m_indexMap.isEmpty());
         const int filesCount = m_torrentInfo.filesCount();
-        m_filePaths.reserve(filesCount);
         m_indexMap.reserve(filesCount);
         m_filePriorities.reserve(filesCount);
         const std::vector<lt::download_priority_t> filePriorities =
@@ -373,9 +372,8 @@ TorrentImpl::TorrentImpl(SessionImpl *session, const lt::torrent_handle &nativeH
             m_indexMap[nativeIndex] = i;
 
             const auto fileIter = m_ltAddTorrentParams.renamed_files.find(nativeIndex);
-            const Path filePath = ((fileIter != m_ltAddTorrentParams.renamed_files.end())
-                    ? makeUserPath(Path(fileIter->second)) : m_torrentInfo.filePath(i));
-            m_filePaths.append(filePath);
+            if (fileIter != m_ltAddTorrentParams.renamed_files.end())
+                setFilePath(i, makeUserPath(Path(fileIter->second)));
 
             const auto priority = LT::fromNative(filePriorities[LT::toUnderlyingType(nativeIndex)]);
             m_filePriorities.append(priority);
@@ -574,7 +572,7 @@ Path TorrentImpl::rootPath() const
         return {};
 
     if (!m_rootFolder)
-        m_rootFolder = Path::findRootFolder(filePaths());
+        m_rootFolder = (m_filePaths.isEmpty() ? m_torrentInfo.rootFolder() : Path::findRootFolder(m_filePaths));
 
     if (m_rootFolder->isEmpty())
         return {};
@@ -633,18 +631,26 @@ void TorrentImpl::setAutoManaged(const bool enable)
         m_nativeHandle.unset_flags(lt::torrent_flags::auto_managed);
 }
 
+bool TorrentImpl::hasIncompleteExtension(const int index) const
+{
+    return (m_session->isAppendExtensionEnabled()
+            && (fileSize(index) > 0) && !m_completedFiles.at(index));
+}
+
+bool TorrentImpl::isInUnwantedFolder(const int index) const
+{
+    return (m_session->isUnwantedFolderEnabled()
+            && (m_filePriorities[index] == DownloadPriority::Ignored));
+}
+
 Path TorrentImpl::makeActualPath(int index, const Path &path) const
 {
     Path actualPath = path;
 
-    if (m_session->isAppendExtensionEnabled()
-            && (fileSize(index) > 0) && !m_completedFiles.at(index))
-    {
+    if (hasIncompleteExtension(index))
         actualPath += QB_EXT;
-    }
 
-    if (m_session->isUnwantedFolderEnabled()
-            && (m_filePriorities[index] == DownloadPriority::Ignored))
+    if (isInUnwantedFolder(index))
     {
         const Path parentPath = actualPath.parentPath();
         const QString fileName = actualPath.filename();
@@ -1069,9 +1075,33 @@ int TorrentImpl::inactiveSeedingTimeLimit() const
 Path TorrentImpl::filePath(const int index) const
 {
     Q_ASSERT(index >= 0);
-    Q_ASSERT(index < m_filePaths.size());
+    Q_ASSERT(index < filesCount());
+    if ((index < 0) || (index >= filesCount()))
+        return {};
 
-    return m_filePaths.value(index, {});
+    return (m_filePaths.isEmpty() ? m_torrentInfo.filePath(index) : m_filePaths.at(index));
+}
+
+void TorrentImpl::setFilePath(const int index, const Path &path)
+{
+    if (m_filePaths.isEmpty())
+    {
+        // Paths are compared in a case sensitive manner even on case insensitive platforms
+        // since a file can be renamed by only changing case of some character(s)
+        if (path.data() == m_torrentInfo.filePath(index).data())
+            return;
+
+        m_filePaths = m_torrentInfo.filePaths();
+    }
+
+    m_filePaths[index] = path;
+    m_rootFolder.reset();
+}
+
+bool TorrentImpl::hasOriginalFilePaths(const lt::torrent_info &nativeInfo) const
+{
+    // libtorrent copies its list of files when it first renames one of them
+    return (m_filePaths.isEmpty() && (&nativeInfo.files() == &nativeInfo.orig_files()));
 }
 
 Path TorrentImpl::actualFilePath(const int index) const
@@ -1093,6 +1123,9 @@ qlonglong TorrentImpl::fileSize(const int index) const
 
 PathList TorrentImpl::filePaths() const
 {
+    if (m_filePaths.isEmpty() && hasMetadata())
+        return m_torrentInfo.filePaths();
+
     return m_filePaths;
 }
 
@@ -1868,13 +1901,12 @@ void TorrentImpl::endReceivedMetadataHandling(const Path &savePath, const PathLi
         const Path &actualFilePath = fileNames.at(i);
         p.renamed_files[nativeIndex] = actualFilePath.toString().toStdString();
 
-        const Path filePath = actualFilePath.removedExtension(QB_EXT);
-        m_filePaths.append(filePath);
+        setFilePath(i, actualFilePath.removedExtension(QB_EXT));
 
         m_filePriorities.append(LT::fromNative(p.file_priorities[LT::toUnderlyingType(nativeIndex)]));
     }
 
-    m_session->applyFilenameFilter(m_filePaths, m_filePriorities);
+    m_session->applyFilenameFilter(filePaths(), m_filePriorities);
     for (qsizetype i = 0; i < m_filePriorities.size(); ++i)
         p.file_priorities[LT::toUnderlyingType(nativeIndexes[i])] = LT::toNative(m_filePriorities[i]);
 
@@ -2305,7 +2337,7 @@ void TorrentImpl::handleFileRenamed(const lt::file_index_t nativeFileIndex, cons
     const int fileIndex = fileIndexFromNative(nativeFileIndex);
     Q_ASSERT(fileIndex >= 0);
 
-    const Path oldFilePath = m_filePaths.at(fileIndex);
+    const Path oldFilePath = filePath(fileIndex);
     const Path newFilePath = makeUserPath(newActualFilePath);
 
     // Check if ".!qB" extension or ".unwanted" folder was just added or removed
@@ -2343,8 +2375,7 @@ void TorrentImpl::handleFileRenamed(const lt::file_index_t nativeFileIndex, cons
     }
     else
     {
-        m_filePaths[fileIndex] = newFilePath;
-        m_rootFolder.reset();
+        setFilePath(fileIndex, newFilePath);
 
         // Remove empty leftover folders
         // For example renaming "a/b/c" to "d/b/c", then folders "a/b" and "a" will
@@ -2399,8 +2430,14 @@ void TorrentImpl::handleFileCompleted(const lt::file_index_t nativeFileIndex)
 
     if (m_session->isAppendExtensionEnabled())
     {
+        // A file that both qBittorrent and libtorrent have at the path that the metadata
+        // gives it has no extension to remove. At startup, that is nearly every file.
+        const std::shared_ptr<const lt::torrent_info> nativeInfo = nativeTorrentInfo();
+        if (hasOriginalFilePaths(*nativeInfo))
+            return;
+
         const Path path = filePath(fileIndex);
-        const std::string nativePath = nativeTorrentInfo()->files().file_path(nativeFileIndex);
+        const std::string nativePath = nativeInfo->files().file_path(nativeFileIndex);
         if (!isSamePath(nativePath, path))
         {
             qDebug("Renaming %s to %s", nativePath.c_str(), qUtf8Printable(path.toString()));
@@ -2454,9 +2491,15 @@ void TorrentImpl::manageActualFilePaths()
     const std::shared_ptr<const lt::torrent_info> nativeInfo = nativeTorrentInfo();
     const lt::file_storage &nativeFiles = nativeInfo->files();
     const QList<lt::file_index_t> nativeIndexes = m_torrentInfo.nativeIndexes();
+    const bool hasOriginalPaths = hasOriginalFilePaths(*nativeInfo);
 
     for (int i = 0; i < filesCount(); ++i)
     {
+        // A file that is at the path that the metadata gives it is to be renamed
+        // only if that path isn't the one that it should have
+        if (hasOriginalPaths && !hasIncompleteExtension(i) && !isInUnwantedFolder(i))
+            continue;
+
         const std::string nativePath = nativeFiles.file_path(nativeIndexes.at(i));
         const Path targetActualPath = makeActualPath(i, filePath(i));
         if (!isSamePath(nativePath, targetActualPath))

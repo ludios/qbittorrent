@@ -68,6 +68,8 @@ namespace BitTorrent
         int piecesCount() const;
         Path filePath(int index) const;
         PathList filePaths() const;
+        // the same as Path::findRootFolder(filePaths()), without making a Path of each file
+        Path rootFolder() const;
         qlonglong fileSize(int index) const;
         qlonglong fileOffset(int index) const;
         PathList filesForPiece(int pieceIndex) const;
