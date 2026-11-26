@@ -3065,34 +3065,27 @@ window.qBittorrent.DynamicTable ??= (() => {
                     checkbox.addEventListener("click", (e) => {
                         e.stopPropagation();
                         const targetId = e.target.dataset.id;
-                        const ids = [];
+                        let ids = [targetId];
                         // when holding shift, set all files between the previously selected one and the clicked one
                         if (e.shiftKey && (that.prevCheckboxNum !== null) && (targetId !== that.prevCheckboxNum)) {
-                            const targetState = that.tableBody.querySelector(`.RenamingCB[data-id="${that.prevCheckboxNum}"]`).checked;
-                            const checkboxes = that.tableBody.getElementsByClassName("RenamingCB");
-                            let started = false;
-                            for (const cb of checkboxes) {
-                                const currId = cb.dataset.id;
-                                if ((currId === targetId) || (currId === that.prevCheckboxNum)) {
-                                    if (started) {
-                                        ids.push(currId);
-                                        cb.checked = targetState;
-                                        break;
-                                    }
-                                    started = true;
-                                }
-                                if (started) {
-                                    ids.push(currId);
-                                    cb.checked = targetState;
-                                }
+                            // with optimized table rendering, not all of these files have a checkbox now,
+                            // so find them in the rows of the table
+                            const rowIds = that.getFilteredAndSortedRows().map(row => row.rowId);
+                            const prevIndex = rowIds.indexOf(that.prevCheckboxNum);
+                            const targetIndex = rowIds.indexOf(targetId);
+                            if ((prevIndex >= 0) && (targetIndex >= 0)) {
+                                e.target.checked = (that.getNode(that.prevCheckboxNum).checked === 0);
+                                ids = rowIds.slice(Math.min(prevIndex, targetIndex), (Math.max(prevIndex, targetIndex) + 1));
                             }
-                        }
-                        else {
-                            ids.push(targetId);
                         }
                         for (const id of ids) {
                             const node = that.getNode(id);
                             node.checked = e.target.checked ? 0 : 1;
+                            const cb = document.getElementById(`cbRename${id}`);
+                            if (cb !== null) {
+                                cb.checked = e.target.checked;
+                                cb.state = cb.checked ? "checked" : "unchecked";
+                            }
                         }
                         that.updateHeaderCheckbox();
                         that.onRowSelectionChange(that.getNode(targetId));
