@@ -1071,15 +1071,16 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                             updateCategories = true;
                         }
                         if (responseJSON["categories_removed"]) {
-                            for (const category of responseJSON["categories_removed"]) {
+                            for (const category of responseJSON["categories_removed"])
                                 window.qBittorrent.Client.categoryMap.delete(category);
-                                if (selectedCategory === category) {
-                                    selectedCategory = CATEGORIES_ALL;
-                                    localPreferences.set("selected_category", selectedCategory);
-                                    updateTorrents = true;
-                                }
-                            }
                             updateCategories = true;
+                        }
+                        // the selected category may have been removed, which a full update doesn't say
+                        if (updateCategories && (selectedCategory !== CATEGORIES_ALL) && (selectedCategory !== CATEGORIES_UNCATEGORIZED)
+                            && !window.qBittorrent.Client.categoryMap.has(selectedCategory)) {
+                            selectedCategory = CATEGORIES_ALL;
+                            localPreferences.set("selected_category", selectedCategory);
+                            updateTorrents = true;
                         }
                         if (responseJSON["tags"]) {
                             for (const tag of responseJSON["tags"]) {
@@ -1089,15 +1090,15 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                             updateTags = true;
                         }
                         if (responseJSON["tags_removed"]) {
-                            for (const tag of responseJSON["tags_removed"]) {
+                            for (const tag of responseJSON["tags_removed"])
                                 window.qBittorrent.Client.tagMap.delete(tag);
-                                if (selectedTag === tag) {
-                                    selectedTag = TAGS_ALL;
-                                    localPreferences.set("selected_tag", selectedTag);
-                                    updateTorrents = true;
-                                }
-                            }
                             updateTags = true;
+                        }
+                        if (updateTags && (selectedTag !== TAGS_ALL) && (selectedTag !== TAGS_UNTAGGED)
+                            && !window.qBittorrent.Client.tagMap.has(selectedTag)) {
+                            selectedTag = TAGS_ALL;
+                            localPreferences.set("selected_tag", selectedTag);
+                            updateTorrents = true;
                         }
                         if (responseJSON["trackers"]) {
                             for (const [tracker, torrents] of Object.entries(responseJSON["trackers"])) {
