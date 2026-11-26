@@ -694,6 +694,12 @@ window.qBittorrent.DynamicTable ??= (() => {
                 if (updateCellData)
                     column.updateTd(td, this.rows.get(tr.rowId));
             }
+
+            // optimized table rendering also keeps the row elements that it doesn't show now, to show them again later
+            for (const tr of this.cachedElements) {
+                if ((tr !== undefined) && !tr.isConnected)
+                    this.getRowCells(tr)[pos].classList[action]("invisible");
+            }
         }
 
         getSortedColumn() {
