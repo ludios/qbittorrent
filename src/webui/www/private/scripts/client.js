@@ -1000,6 +1000,16 @@ window.addEventListener("DOMContentLoaded", async (event) => {
 
     let syncMainDataTimeoutID = -1;
     let syncRequestInProgress = false;
+    const syncAgainAfterFailure = () => {
+        const errorDiv = document.getElementById("error_div");
+        if (errorDiv)
+            errorDiv.textContent = "QBT_TR(qBittorrent client is not reachable)QBT_TR[CONTEXT=HttpServer]";
+        syncRequestInProgress = false;
+        syncData(document.hidden
+            ? (window.qBittorrent.Cache.preferences.get().web_ui_session_timeout * 1000) / 2
+            : 2000);
+    };
+
     const syncMainData = () => {
         syncRequestInProgress = true;
         const url = new URL("api/v2/sync/maindata", window.location);
@@ -1197,23 +1207,14 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                     syncRequestInProgress = false;
                     syncData(window.qBittorrent.Client.getSyncMainDataInterval());
                 },
-                (error) => {
-                    const errorDiv = document.getElementById("error_div");
-                    if (errorDiv)
-                        errorDiv.textContent = "QBT_TR(qBittorrent client is not reachable)QBT_TR[CONTEXT=HttpServer]";
-                    syncRequestInProgress = false;
-                    syncData(document.hidden
-                        ? (window.qBittorrent.Cache.preferences.get().web_ui_session_timeout * 1000) / 2
-                        : 2000);
-                })
+                syncAgainAfterFailure)
             .catch((error) => {
                 // The response couldn't be read or handled (for example, a proxy answered in place of
                 // qBittorrent). Syncing must go on, and with all data, because only a part of this
-                // response's may have been applied.
+                // response may have been applied.
                 console.error(error);
                 syncMainDataLastResponseId = 0;
-                syncRequestInProgress = false;
-                syncData(2000);
+                syncAgainAfterFailure();
             });
     };
 
