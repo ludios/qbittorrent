@@ -1786,13 +1786,13 @@ window.qBittorrent.DynamicTable ??= (() => {
 
             if ((filterTerms !== undefined) && (filterTerms !== null)) {
                 const filterBy = document.getElementById("torrentsFilterSelect").value;
-                const textToSearch = row["full_data"][filterBy].toLowerCase();
+                const textToSearch = row["full_data"][filterBy];
                 if (filterTerms instanceof RegExp) {
                     if (!filterTerms.test(textToSearch))
                         return false;
                 }
                 else {
-                    if ((filterTerms.length > 0) && !window.qBittorrent.Misc.containsAllTerms(textToSearch, filterTerms))
+                    if ((filterTerms.length > 0) && !window.qBittorrent.Misc.containsAllTerms(textToSearch.toLowerCase(), filterTerms))
                         return false;
                 }
             }
@@ -1816,7 +1816,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             const filterText = document.getElementById("torrentsFilterInput").value.trim();
             let filterTerms;
             try {
-                // a regular expression is made from the text as typed: lowercased, "\D" would be "\d"
+                // a regular expression ignores case itself: in the lowercased text, "\D" would be "\d"
                 filterTerms = (filterText.length > 0)
                     ? (useRegex ? new RegExp(filterText, "i") : filterText.toLowerCase().split(" "))
                     : null;
@@ -1840,7 +1840,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             const filterText = document.getElementById("torrentsFilterInput").value.trim();
             let filterTerms;
             try {
-                // a regular expression is made from the text as typed: lowercased, "\D" would be "\d"
+                // a regular expression ignores case itself: in the lowercased text, "\D" would be "\d"
                 filterTerms = (filterText.length > 0)
                     ? (useRegex ? new RegExp(filterText, "i") : filterText.toLowerCase().split(" "))
                     : null;
