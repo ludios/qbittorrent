@@ -240,7 +240,7 @@ window.qBittorrent.MultiRename ??= (() => {
                     ? parentPath + window.qBittorrent.Filesystem.PathSeparator + newName
                     : newName;
                 try {
-                    await fetch((isFolder ? "api/v2/torrents/renameFolder" : "api/v2/torrents/renameFile"), {
+                    const response = await fetch((isFolder ? "api/v2/torrents/renameFolder" : "api/v2/torrents/renameFile"), {
                         method: "POST",
                         body: new URLSearchParams({
                             hash: this.hash,
@@ -248,7 +248,11 @@ window.qBittorrent.MultiRename ??= (() => {
                             newPath: newPath
                         })
                     });
-                    replaced.push(match);
+                    // fetch() fails only if it gets no response at all
+                    if (response.ok)
+                        replaced.push(match);
+                    else
+                        this.onRenameError(response, match);
                 }
                 catch (response) {
                     this.onRenameError(response, match);
