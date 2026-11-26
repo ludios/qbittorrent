@@ -65,6 +65,9 @@
                 queueBottom: (element, ref) => {
                     setQueuePositionFN("bottomPrio");
                 },
+                queueTopInOrder: (element, ref) => {
+                    setQueuePositionFN("topPrioInOrder", torrentsTable.selectedRowsIdsInShownOrder());
+                },
 
                 downloadLimit: (element, ref) => {
                     downloadLimitFN();

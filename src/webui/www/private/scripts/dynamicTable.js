@@ -1125,6 +1125,13 @@ window.qBittorrent.DynamicTable ??= (() => {
             return this.selectedRows.slice();
         }
 
+        selectedRowsIdsInShownOrder() {
+            const selectedRowIds = new Set(this.selectedRows);
+            return this.getFilteredAndSortedRows()
+                .map(row => row.rowId)
+                .filter(rowId => selectedRowIds.has(rowId));
+        }
+
         getRowIds() {
             return this.rows.keys();
         }

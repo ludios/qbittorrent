@@ -101,6 +101,7 @@ private slots:
     void increasePrioAction();
     void decreasePrioAction();
     void topPrioAction();
+    void topPrioInOrderAction();
     void bottomPrioAction();
     void setLocationAction();
     void setSavePathAction();

@@ -1673,6 +1673,19 @@ void TorrentsController::topPrioAction()
     setResult(QString());
 }
 
+void TorrentsController::topPrioInOrderAction()
+{
+    requireParams({u"hashes"_s});
+
+    if (!BitTorrent::Session::instance()->isQueueingSystemEnabled())
+        throw APIError(APIErrorType::Conflict, tr("Torrent queueing must be enabled"));
+
+    const QStringList hashes {params()[u"hashes"_s].split(u'|')};
+    BitTorrent::Session::instance()->topTorrentsQueuePosInOrder(toTorrentIDs(hashes));
+
+    setResult(QString());
+}
+
 void TorrentsController::bottomPrioAction()
 {
     requireParams({u"hashes"_s});

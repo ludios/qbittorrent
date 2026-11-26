@@ -1313,8 +1313,7 @@ const initializeWindows = () => {
         });
     });
 
-    setQueuePositionFN = (cmd) => {
-        const hashes = torrentsTable.selectedRowsIds();
+    setQueuePositionFN = (cmd, hashes = torrentsTable.selectedRowsIds()) => {
         if (hashes.length) {
             fetch(`api/v2/torrents/${cmd}`, {
                 method: "POST",
