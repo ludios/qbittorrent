@@ -56,7 +56,9 @@
 #include <QPromise>
 #include <QSet>
 #include <QStringList>
+#include <QStringView>
 #include <QUrl>
+#include <QUtf8StringView>
 
 #include "base/exceptions.h"
 #include "base/global.h"
@@ -107,6 +109,18 @@ namespace
         const auto endpointName = Utils::String::fromLatin1((std::ostringstream() << ltTCPEndpoint).str());
         cache.insert(ltTCPEndpoint, new QString(endpointName));
         return endpointName;
+    }
+
+    // Returns whether `path` is the path that libtorrent has as `nativePath`
+    bool isSamePath(const std::string &nativePath, const Path &path)
+    {
+        // This is called for each file of each torrent at startup, when nearly every file has
+        // the path that it should have. Making a Path is slow (it normalizes the string),
+        // and equal strings are equal paths, so compare the strings first.
+        if (QStringView(path.data()).compare(QUtf8StringView(nativePath)) == 0)
+            return true;
+
+        return (Path(nativePath) == path);
     }
 
     void updateTrackerEntryStatus(TrackerEntryStatus &trackerEntryStatus, const lt::announce_entry &nativeEntry
@@ -2369,14 +2383,12 @@ void TorrentImpl::handleFileCompleted(const lt::file_index_t nativeFileIndex)
 
     m_completedFiles.setBit(fileIndex);
 
-    const Path actualPath = actualFilePath(fileIndex);
-
 #if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
     // only apply Mark-of-the-Web to new download files
     if (Preferences::instance()->isMarkOfTheWebEnabled()
         && (m_nativeStatus.state == lt::torrent_status::downloading))
     {
-        const Path fullpath = actualStorageLocation() / actualPath;
+        const Path fullpath = actualStorageLocation() / actualFilePath(fileIndex);
         Utils::OS::applyMarkOfTheWeb(fullpath);
     }
 #endif // Q_OS_MACOS || Q_OS_WIN
@@ -2384,9 +2396,10 @@ void TorrentImpl::handleFileCompleted(const lt::file_index_t nativeFileIndex)
     if (m_session->isAppendExtensionEnabled())
     {
         const Path path = filePath(fileIndex);
-        if (actualPath != path)
+        const std::string nativePath = nativeTorrentInfo()->files().file_path(nativeFileIndex);
+        if (!isSamePath(nativePath, path))
         {
-            qDebug("Renaming %s to %s", qUtf8Printable(actualPath.toString()), qUtf8Printable(path.toString()));
+            qDebug("Renaming %s to %s", nativePath.c_str(), qUtf8Printable(path.toString()));
             doRenameFile(fileIndex, path);
         }
     }
@@ -2436,17 +2449,15 @@ void TorrentImpl::manageActualFilePaths()
 {
     const std::shared_ptr<const lt::torrent_info> nativeInfo = nativeTorrentInfo();
     const lt::file_storage &nativeFiles = nativeInfo->files();
+    const QList<lt::file_index_t> nativeIndexes = m_torrentInfo.nativeIndexes();
 
     for (int i = 0; i < filesCount(); ++i)
     {
-        const Path path = filePath(i);
-
-        const auto nativeIndex = m_torrentInfo.nativeIndexes().at(i);
-        const Path actualPath {nativeFiles.file_path(nativeIndex)};
-        const Path targetActualPath = makeActualPath(i, path);
-        if (actualPath != targetActualPath)
+        const std::string nativePath = nativeFiles.file_path(nativeIndexes.at(i));
+        const Path targetActualPath = makeActualPath(i, filePath(i));
+        if (!isSamePath(nativePath, targetActualPath))
         {
-            qDebug() << "Renaming" << actualPath.toString() << "to" << targetActualPath.toString();
+            qDebug("Renaming %s to %s", nativePath.c_str(), qUtf8Printable(targetActualPath.toString()));
             doRenameFile(i, targetActualPath);
         }
     }
