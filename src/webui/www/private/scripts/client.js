@@ -1869,7 +1869,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         // A filter with just 1 character will typically find too many torrents
         // and you'll have to wait for that to load, so wait a bit longer first
         // for additional characters.
-        const timeout = (event.target.value.length >= 2) ? window.qBittorrent.Misc.FILTER_INPUT_DELAY : 1500;
+        const timeout = (event.target.value.trim().length === 1) ? 1500 : window.qBittorrent.Misc.FILTER_INPUT_DELAY;
         torrentsFilterInputTimer = setTimeout(() => {
             torrentsFilterInputTimer = -1;
             torrentsTable.updateTable();
