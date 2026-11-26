@@ -198,6 +198,8 @@ BitTorrent::BencodeResumeDataStorage::BencodeResumeDataStorage(const Path &path,
 
 BencodeResumeDataStorage::~BencodeResumeDataStorage()
 {
+    stopLoading();
+
     m_asyncWorker->requestInterruption();
     m_asyncWorker->wait();
 }
@@ -230,7 +232,7 @@ BitTorrent::LoadResumeDataResult BitTorrent::BencodeResumeDataStorage::load(cons
     return loadTorrentResumeData(data, metadata);
 }
 
-void BitTorrent::BencodeResumeDataStorage::doLoadAll() const
+void BitTorrent::BencodeResumeDataStorage::doLoadAll(const std::stop_token &stopToken) const
 {
     qDebug() << "Loading torrents count: " << m_registeredTorrents.size();
 
@@ -240,12 +242,12 @@ void BitTorrent::BencodeResumeDataStorage::doLoadAll() const
     const qsizetype count = m_registeredTorrents.size();
     std::vector<std::unique_ptr<LoadResumeDataResult>> results(count);
     std::mutex resultsMutex;
-    std::condition_variable resultLoaded;
+    std::condition_variable_any resultLoaded;
     std::atomic<qsizetype> nextIndex = 0;
 
-    const auto loadNext = [this, count, &results, &resultsMutex, &resultLoaded, &nextIndex]
+    const auto loadNext = [this, count, &stopToken, &results, &resultsMutex, &resultLoaded, &nextIndex]
     {
-        for (qsizetype i = nextIndex.fetch_add(1); i < count; i = nextIndex.fetch_add(1))
+        for (qsizetype i = nextIndex.fetch_add(1); (i < count) && !stopToken.stop_requested(); i = nextIndex.fetch_add(1))
         {
             auto result = std::make_unique<LoadResumeDataResult>(load(m_registeredTorrents.at(i)));
             {
@@ -277,14 +279,23 @@ void BitTorrent::BencodeResumeDataStorage::doLoadAll() const
         // If at most one loading thread would be used, or if the first one couldn't be
         // created, load on this thread alone
         for (const TorrentID &torrentID : asConst(m_registeredTorrents))
+        {
+            if (stopToken.stop_requested())
+                return;
+
             onResumeDataLoaded(torrentID, load(torrentID));
+        }
     }
     else
     {
         for (qsizetype i = 0; i < count; ++i)
         {
             std::unique_lock lock {resultsMutex};
-            resultLoaded.wait(lock, [&results, i] { return (results[i] != nullptr); });
+            // After a stop is requested, the loading threads take no more torrents, so
+            // this result may never be loaded
+            if (!resultLoaded.wait(lock, stopToken, [&results, i] { return (results[i] != nullptr); }))
+                return;
+
             const std::unique_ptr<LoadResumeDataResult> result = std::move(results[i]);
             lock.unlock();
 

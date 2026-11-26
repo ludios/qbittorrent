@@ -54,7 +54,7 @@ namespace BitTorrent
         void storeQueue(const QList<TorrentID> &queue) const override;
 
     private:
-        void doLoadAll() const override;
+        void doLoadAll(const std::stop_token &stopToken) const override;
         int currentDBVersion() const;
         void createDB() const;
         void updateDB(int fromVersion) const;

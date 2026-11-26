@@ -55,7 +55,7 @@ namespace BitTorrent
         void storeQueue(const QList<TorrentID> &queue) const override;
 
     private:
-        void doLoadAll() const override;
+        void doLoadAll(const std::stop_token &stopToken) const override;
         void loadQueue(const Path &queueFilename);
         LoadResumeDataResult loadTorrentResumeData(const QByteArray &data, const QByteArray &metadata) const;
 

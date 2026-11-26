@@ -28,6 +28,8 @@
 
 #pragma once
 
+#include <stop_token>
+
 #include <QtContainerFwd>
 #include <QList>
 #include <QMutex>
@@ -37,6 +39,8 @@
 #include "base/path.h"
 #include "infohash.h"
 #include "loadtorrentparams.h"
+
+class QThread;
 
 namespace BitTorrent
 {
@@ -64,7 +68,7 @@ namespace BitTorrent
         virtual void remove(const TorrentID &id) const = 0;
         virtual void storeQueue(const QList<TorrentID> &queue) const = 0;
 
-        void loadAll() const;
+        void loadAll();
         QList<LoadedResumeData> fetchLoadedResumeData() const;
 
     signals:
@@ -75,10 +79,18 @@ namespace BitTorrent
     protected:
         void onResumeDataLoaded(const TorrentID &torrentID, LoadResumeDataResult loadResumeDataResult) const;
 
+        // Stops the thread started by loadAll(), and waits for it to exit. Each subclass
+        // must call this first in its destructor, because that thread runs the subclass's
+        // doLoadAll().
+        void stopLoading();
+
     private:
-        virtual void doLoadAll() const = 0;
+        // Must return soon after a stop is requested through stopToken
+        virtual void doLoadAll(const std::stop_token &stopToken) const = 0;
 
         const Path m_path;
+        QThread *m_loadingThread = nullptr;
+        std::stop_source m_loadingStopSource;
         mutable QList<LoadedResumeData> m_loadedResumeData;
         mutable QMutex m_loadedResumeDataMutex;
     };

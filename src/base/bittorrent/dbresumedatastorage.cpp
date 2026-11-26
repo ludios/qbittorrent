@@ -277,6 +277,9 @@ BitTorrent::DBResumeDataStorage::DBResumeDataStorage(const Path &dbPath, QObject
 
 BitTorrent::DBResumeDataStorage::~DBResumeDataStorage()
 {
+    // The loading thread holds m_dbLock, which the worker needs to perform its jobs
+    stopLoading();
+
     m_asyncWorker->requestInterruption();
     m_asyncWorker->wait();
     QSqlDatabase::removeDatabase(DB_CONNECTION_NAME);
@@ -344,7 +347,7 @@ void BitTorrent::DBResumeDataStorage::storeQueue(const QList<TorrentID> &queue) 
     m_asyncWorker->storeQueue(queue);
 }
 
-void BitTorrent::DBResumeDataStorage::doLoadAll() const
+void BitTorrent::DBResumeDataStorage::doLoadAll(const std::stop_token &stopToken) const
 {
     const QString connectionName = u"ResumeDataStorageLoadAll"_s;
 
@@ -375,14 +378,15 @@ void BitTorrent::DBResumeDataStorage::doLoadAll() const
         if (!query.exec(selectStatement))
             throw RuntimeError(query.lastError().text());
 
-        while (query.next())
+        while (!stopToken.stop_requested() && query.next())
         {
             const auto torrentID = TorrentID::fromString(query.value(DB_COLUMN_TORRENT_ID.name).toString());
             onResumeDataLoaded(torrentID, parseQueryResultRow(query));
         }
     }
 
-    emit const_cast<DBResumeDataStorage *>(this)->loadFinished();
+    if (!stopToken.stop_requested())
+        emit const_cast<DBResumeDataStorage *>(this)->loadFinished();
 
     QSqlDatabase::removeDatabase(connectionName);
 }

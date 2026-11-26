@@ -48,17 +48,28 @@ Path BitTorrent::ResumeDataStorage::path() const
     return m_path;
 }
 
-void BitTorrent::ResumeDataStorage::loadAll() const
+void BitTorrent::ResumeDataStorage::loadAll()
 {
+    Q_ASSERT(!m_loadingThread);
+
     m_loadedResumeData.reserve(1024);
 
-    auto *loadingThread = QThread::create([this]()
+    m_loadingThread = QThread::create([this, stopToken = m_loadingStopSource.get_token()]()
     {
-        doLoadAll();
+        doLoadAll(stopToken);
     });
-    loadingThread->setObjectName("ResumeDataStorage::loadAll loadingThread");
-    connect(loadingThread, &QThread::finished, loadingThread, &QObject::deleteLater);
-    loadingThread->start();
+    m_loadingThread->setObjectName("ResumeDataStorage::loadAll loadingThread");
+    m_loadingThread->setParent(this);
+    m_loadingThread->start();
+}
+
+void BitTorrent::ResumeDataStorage::stopLoading()
+{
+    if (!m_loadingThread)
+        return;
+
+    m_loadingStopSource.request_stop();
+    m_loadingThread->wait();
 }
 
 QList<BitTorrent::LoadedResumeData> BitTorrent::ResumeDataStorage::fetchLoadedResumeData() const
