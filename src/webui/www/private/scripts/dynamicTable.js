@@ -1807,11 +1807,12 @@ window.qBittorrent.DynamicTable ??= (() => {
         getFilteredTorrentsHashes(filterName, category, tag, tracker) {
             const rowsHashes = [];
             const useRegex = document.getElementById("torrentsFilterRegexBox").checked;
-            const filterText = document.getElementById("torrentsFilterInput").value.trim().toLowerCase();
+            const filterText = document.getElementById("torrentsFilterInput").value.trim();
             let filterTerms;
             try {
+                // a regular expression is made from the text as typed: lowercased, "\D" would be "\d"
                 filterTerms = (filterText.length > 0)
-                    ? (useRegex ? new RegExp(filterText) : filterText.split(" "))
+                    ? (useRegex ? new RegExp(filterText, "i") : filterText.toLowerCase().split(" "))
                     : null;
             }
             catch (e) { // SyntaxError: Invalid regex pattern
@@ -1830,11 +1831,12 @@ window.qBittorrent.DynamicTable ??= (() => {
             const filteredRows = [];
 
             const useRegex = document.getElementById("torrentsFilterRegexBox").checked;
-            const filterText = document.getElementById("torrentsFilterInput").value.trim().toLowerCase();
+            const filterText = document.getElementById("torrentsFilterInput").value.trim();
             let filterTerms;
             try {
+                // a regular expression is made from the text as typed: lowercased, "\D" would be "\d"
                 filterTerms = (filterText.length > 0)
-                    ? (useRegex ? new RegExp(filterText) : filterText.split(" "))
+                    ? (useRegex ? new RegExp(filterText, "i") : filterText.toLowerCase().split(" "))
                     : null;
             }
             catch (e) { // SyntaxError: Invalid regex pattern
