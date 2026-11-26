@@ -274,6 +274,7 @@ namespace BitTorrent
         void handleFastResumeRejected();
         void handleFileCompleted(lt::file_index_t nativeFileIndex);
         void handleFileError(FileErrorInfo fileError);
+        void handleFilePrioritiesApplied();
         void handleFileRenamed(lt::file_index_t nativeFileIndex, const Path &newActualFilePath, const Path &oldActualFilePath);
         void handleFileRenameFailed(lt::file_index_t nativeFileIndex);
         void handleMetadataReceived();

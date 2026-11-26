@@ -6474,7 +6474,7 @@ void SessionImpl::handleTorrentConflictAlert(const lt::torrent_conflict_alert *a
 void SessionImpl::handleFilePrioAlert(const lt::file_prio_alert *alert)
 {
     if (TorrentImpl *torrent = getTorrent(alert->handle)) [[likely]]
-        torrent->deferredRequestResumeData();
+        torrent->handleFilePrioritiesApplied();
 }
 #endif
 

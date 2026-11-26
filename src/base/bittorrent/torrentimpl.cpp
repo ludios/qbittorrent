@@ -2143,6 +2143,11 @@ void TorrentImpl::handleTorrentChecked()
     {
         qDebug("\"%s\" have just finished checking.", qUtf8Printable(name()));
 
+        // libtorrent keeps no piece priorities for a torrent that has every piece. If the check found
+        // pieces missing from such a torrent, each of them now has only the priority of its files.
+        if (m_hasFirstLastPiecePriority && !m_nativeStatus.is_seeding)
+            applyFirstLastPiecePriority(true);
+
         if (!m_hasMissingFiles)
         {
             if ((progress() < 1.0) && (wantedSize() > 0))
@@ -2453,6 +2458,16 @@ void TorrentImpl::handleFileCompleted(const lt::file_index_t nativeFileIndex)
 void TorrentImpl::handleFileError(FileErrorInfo fileError)
 {
     m_lastFileError = std::move(fileError);
+}
+
+void TorrentImpl::handleFilePrioritiesApplied()
+{
+    // libtorrent has finished changing the file priorities, and has given each piece the priority
+    // of its files again. That replaced the piece priorities that prioritizeFiles() had set.
+    if (m_hasFirstLastPiecePriority && hasMetadata())
+        applyFirstLastPiecePriority(true);
+
+    deferredRequestResumeData();
 }
 
 void TorrentImpl::handleMetadataReceived()
