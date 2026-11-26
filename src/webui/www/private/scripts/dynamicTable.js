@@ -3339,7 +3339,6 @@ window.qBittorrent.DynamicTable ??= (() => {
                 if (checkbox === null) {
                     checkbox = document.createElement("input");
                     checkbox.type = "checkbox";
-                    checkbox.dataset.id = row.rowId;
                     checkbox.addEventListener("click", (e) => {
                         const targetId = e.target.dataset.id;
                         const row = window.qBittorrent.RssDownloader.rssDownloaderRulesTable.getRow(targetId);
@@ -3353,6 +3352,8 @@ window.qBittorrent.DynamicTable ??= (() => {
 
                     td.append(checkbox);
                 }
+                // with optimized table rendering, the checkbox is reused for other rows
+                checkbox.dataset.id = row.rowId;
                 checkbox.checked = row.full_data.checked;
             };
             this.columns["checked"].staticWidth = 50;
@@ -3397,7 +3398,6 @@ window.qBittorrent.DynamicTable ??= (() => {
                 if (checkbox === null) {
                     checkbox = document.createElement("input");
                     checkbox.type = "checkbox";
-                    checkbox.dataset.id = row.rowId;
                     checkbox.addEventListener("click", (e) => {
                         const targetId = e.target.dataset.id;
                         const row = window.qBittorrent.RssDownloader.rssDownloaderFeedSelectionTable.getRow(targetId);
@@ -3410,6 +3410,8 @@ window.qBittorrent.DynamicTable ??= (() => {
 
                     td.append(checkbox);
                 }
+                // with optimized table rendering, the checkbox is reused for other rows
+                checkbox.dataset.id = row.rowId;
                 checkbox.checked = row.full_data.checked;
             };
             this.columns["checked"].staticWidth = 50;
