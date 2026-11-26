@@ -74,7 +74,7 @@ namespace
         Utils::Misc::SizeUnit unit;
     };
 
-    std::optional<SplitToFriendlyUnitResult> splitToFriendlyUnit(const qint64 bytes, const int unitThreshold = 1000)
+    std::optional<SplitToFriendlyUnitResult> splitToFriendlyUnit(const qint64 bytes)
     {
         if (bytes < 0)
             return std::nullopt;
@@ -82,7 +82,7 @@ namespace
         int i = 0;
         auto value = static_cast<qreal>(bytes);
 
-        while ((value >= unitThreshold) && (i < static_cast<int>(Utils::Misc::SizeUnit::ExaByte)))
+        while ((value >= 1000) && (i < static_cast<int>(Utils::Misc::SizeUnit::ExaByte)))
         {
             value /= 1000;
             ++i;
@@ -113,8 +113,7 @@ QString Utils::Misc::friendlyUnit(const qint64 bytes, const bool isSpeed, const 
 
 QString Utils::Misc::friendlyUnitCompact(const qint64 bytes)
 {
-    // avoid 1000-1023 values, use next larger unit instead
-    const std::optional<SplitToFriendlyUnitResult> result = splitToFriendlyUnit(bytes, 1000);
+    const std::optional<SplitToFriendlyUnitResult> result = splitToFriendlyUnit(bytes);
     if (!result)
         return QCoreApplication::translate("misc", "Unknown", "Unknown (size)");
 
