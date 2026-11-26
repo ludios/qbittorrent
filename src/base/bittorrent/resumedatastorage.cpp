@@ -65,10 +65,9 @@ QList<BitTorrent::LoadedResumeData> BitTorrent::ResumeDataStorage::fetchLoadedRe
 {
     const QMutexLocker locker {&m_loadedResumeDataMutex};
 
-    const QList<BitTorrent::LoadedResumeData> loadedResumeData = m_loadedResumeData;
-    m_loadedResumeData.clear();
-
-    return loadedResumeData;
+    // QList::clear() would leave it with room for as many elements as it had,
+    // which this storage would keep for as long as it exists
+    return std::exchange(m_loadedResumeData, {});
 }
 
 void BitTorrent::ResumeDataStorage::onResumeDataLoaded(const TorrentID &torrentID, LoadResumeDataResult loadResumeDataResult) const
