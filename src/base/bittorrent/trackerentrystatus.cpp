@@ -28,6 +28,8 @@
 
 #include "trackerentrystatus.h"
 
+#include <QHash>
+
 void BitTorrent::TrackerEntryStatus::clear()
 {
     url.clear();

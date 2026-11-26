@@ -28,7 +28,7 @@
 
 #pragma once
 
-#include <QHash>
+#include <QMap>
 #include <QString>
 
 #include "announcetimepoint.h"
@@ -81,7 +81,9 @@ namespace BitTorrent
         AnnounceTimePoint nextAnnounceTime {};
         AnnounceTimePoint minAnnounceTime {};
 
-        QHash<std::pair<QString, int>, TrackerEndpointStatus> endpoints {};
+        // Most trackers have one or two endpoints, and a session can have hundreds of thousands
+        // of trackers, so this isn't a QHash: a QHash allocates room for 48 entries at once.
+        QMap<std::pair<QString, int>, TrackerEndpointStatus> endpoints {};
 
         void clear();
     };

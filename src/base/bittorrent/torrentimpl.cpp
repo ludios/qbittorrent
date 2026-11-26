@@ -206,7 +206,7 @@ namespace
         if (trackerEntryStatus.endpoints.size() > numEndpoints)
         {
             // remove outdated endpoints
-            trackerEntryStatus.endpoints.removeIf([&nativeEntry](const QHash<std::pair<QString, int>, TrackerEndpointStatus>::iterator &iter)
+            trackerEntryStatus.endpoints.removeIf([&nativeEntry](const decltype(trackerEntryStatus.endpoints)::iterator &iter)
             {
                 return std::ranges::none_of(nativeEntry.endpoints
                         , [&endpointName = std::get<0>(iter.key())](const auto &existingEndpoint)
