@@ -248,7 +248,7 @@ window.qBittorrent.MultiRename ??= (() => {
                             newPath: newPath
                         })
                     });
-                    // fetch() fails only if it gets no response at all
+                    // fetch() doesn't fail when the server answers with an error status
                     if (response.ok)
                         replaced.push(match);
                     else
