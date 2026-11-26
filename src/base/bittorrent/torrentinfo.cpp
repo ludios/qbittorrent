@@ -30,6 +30,7 @@
 
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include <libtorrent/version.hpp>
 
@@ -49,7 +50,12 @@ using namespace BitTorrent;
 const int TORRENTINFO_TYPEID = qRegisterMetaType<TorrentInfo>();
 
 TorrentInfo::TorrentInfo(const lt::torrent_info &nativeInfo)
-    : m_nativeInfo {std::make_shared<const lt::torrent_info>(nativeInfo)}
+    : TorrentInfo(std::make_shared<const lt::torrent_info>(nativeInfo))
+{
+}
+
+TorrentInfo::TorrentInfo(std::shared_ptr<const lt::torrent_info> nativeInfo)
+    : m_nativeInfo {std::move(nativeInfo)}
 {
     Q_ASSERT(m_nativeInfo->is_valid() && (m_nativeInfo->num_files() > 0));
 

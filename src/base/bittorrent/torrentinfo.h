@@ -54,6 +54,8 @@ namespace BitTorrent
         TorrentInfo(const TorrentInfo &other) = default;
 
         explicit TorrentInfo(const lt::torrent_info &nativeInfo);
+        // Shares `nativeInfo` instead of copying it, so nothing may change it afterwards
+        explicit TorrentInfo(std::shared_ptr<const lt::torrent_info> nativeInfo);
 
         TorrentInfo &operator=(const TorrentInfo &other);
 

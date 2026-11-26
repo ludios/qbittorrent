@@ -352,7 +352,8 @@ TorrentImpl::TorrentImpl(SessionImpl *session, const lt::torrent_handle &nativeH
 
         // Initialize it only if torrent is added with metadata.
         // Otherwise it should be initialized in "Metadata received" handler.
-        m_torrentInfo = TorrentInfo(*m_ltAddTorrentParams.ti);
+        // libtorrent has its own copy of the metadata, and nothing changes this one, so share it
+        m_torrentInfo = TorrentInfo(m_ltAddTorrentParams.ti);
 
         Q_ASSERT(m_filePaths.isEmpty());
         Q_ASSERT(m_indexMap.isEmpty());
