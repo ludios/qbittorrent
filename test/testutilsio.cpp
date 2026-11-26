@@ -26,8 +26,15 @@
  * exception statement from your version.
  */
 
+#include <libtorrent/entry.hpp>
+
 #include <QtSystemDetection>
+#include <QByteArray>
+#include <QDir>
+#include <QFile>
 #include <QObject>
+#include <QStringList>
+#include <QTemporaryDir>
 #include <QTest>
 
 #include "base/global.h"
@@ -115,6 +122,90 @@ private slots:
             QCOMPARE(readResult.has_value(), true);
             QCOMPARE(readResult.value().length(), 0);
         }
+#endif
+    }
+
+    void testSaveBatch() const
+    {
+        const QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const Path dir {tempDir.path()};
+
+        const auto contentOf = [&dir](const QString &name) -> QByteArray
+        {
+            const auto readResult = Utils::IO::readFile((dir / Path(name)), -1);
+            return readResult ? readResult.value() : QByteArrayLiteral("<unreadable>");
+        };
+        const auto fileNames = [&tempDir]() -> QStringList
+        {
+            return QDir(tempDir.path()).entryList(QDir::Files, QDir::Name);
+        };
+
+        Utils::IO::SaveBatch batch;
+
+        // a saved file has its data, and no other file is left behind
+        QVERIFY(batch.save((dir / Path(u"a"_s)), QByteArrayLiteral("1")));
+        QVERIFY(batch.save((dir / Path(u"b"_s)), lt::entry(lt::entry::dictionary_type {{"key", lt::entry(7)}})));
+        QVERIFY(batch.commit().isEmpty());
+        QCOMPARE(contentOf(u"a"_s), QByteArrayLiteral("1"));
+        QCOMPARE(contentOf(u"b"_s), QByteArrayLiteral("d3:keyi7ee"));
+        QCOMPARE(fileNames(), QStringList({u"a"_s, u"b"_s}));
+
+        // a file can be committed more than once, and saved twice in one batch
+        QVERIFY(batch.save((dir / Path(u"a"_s)), QByteArrayLiteral("2")));
+        QVERIFY(batch.save((dir / Path(u"a"_s)), QByteArrayLiteral("3")));
+        QVERIFY(batch.commit().isEmpty());
+        QCOMPARE(contentOf(u"a"_s), QByteArrayLiteral("3"));
+
+        // saves and removals of one file are done in the order in which they were requested
+        QVERIFY(batch.save((dir / Path(u"a"_s)), QByteArrayLiteral("4")));
+        batch.remove(dir / Path(u"a"_s));
+        batch.remove(dir / Path(u"b"_s));
+        QVERIFY(batch.save((dir / Path(u"b"_s)), QByteArrayLiteral("5")));
+        batch.remove(dir / Path(u"missing"_s));
+        QVERIFY(batch.commit().isEmpty());
+        QCOMPARE(contentOf(u"b"_s), QByteArrayLiteral("5"));
+        QCOMPARE(fileNames(), QStringList({u"b"_s}));
+
+        // a batch can have many files
+        QStringList manyNames;
+        for (int i = 1000; i < 6000; ++i)
+        {
+            const QString name = QString::number(i);
+            manyNames.append(name);
+            QVERIFY(batch.save((dir / Path(name)), name.toLatin1()));
+        }
+        batch.remove(dir / Path(u"b"_s));
+        QVERIFY(batch.commit().isEmpty());
+        QCOMPARE(fileNames(), manyNames);
+        for (const QString &name : asConst(manyNames))
+            QCOMPARE(contentOf(name), name.toLatin1());
+
+        // a file that can't be written is an error, and doesn't keep the others from being saved
+        QVERIFY(!batch.save((dir / Path(u"missing/c"_s)), lt::entry(1)));
+        QVERIFY(batch.save((dir / Path(u"c"_s)), QByteArrayLiteral("6")));
+        QVERIFY(batch.commit().isEmpty());
+        QCOMPARE(contentOf(u"c"_s), QByteArrayLiteral("6"));
+        QCOMPARE(fileNames(), (manyNames + QStringList({u"c"_s})));
+
+        // a batch that is destroyed completes its saves and removals
+        {
+            Utils::IO::SaveBatch otherBatch;
+            QVERIFY(otherBatch.save((dir / Path(u"d"_s)), QByteArrayLiteral("7")));
+            otherBatch.remove(dir / Path(u"c"_s));
+        }
+        QCOMPARE(contentOf(u"d"_s), QByteArrayLiteral("7"));
+        QCOMPARE(fileNames(), (manyNames + QStringList({u"d"_s})));
+
+#ifdef Q_OS_UNIX
+        // a file keeps the permissions of the file that it replaces
+        const QString dPath = (dir / Path(u"d"_s)).data();
+        const QFile::Permissions permissions = (QFile::ReadOwner | QFile::WriteOwner);
+        QVERIFY(QFile::setPermissions(dPath, permissions));
+        QVERIFY(batch.save((dir / Path(u"d"_s)), QByteArrayLiteral("8")));
+        QVERIFY(batch.commit().isEmpty());
+        QCOMPARE(contentOf(u"d"_s), QByteArrayLiteral("8"));
+        QCOMPARE((QFile::permissions(dPath) & ~(QFile::ReadUser | QFile::WriteUser)), permissions);
 #endif
     }
 };

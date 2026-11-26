@@ -74,14 +74,14 @@ namespace
     {
     public:
         virtual ~Job() = default;
-        virtual void perform(const Path &resumeDataDir) = 0;
+        virtual void perform(const Path &resumeDataDir, Utils::IO::SaveBatch &batch) = 0;
     };
 
     class StoreJob final : public Job
     {
     public:
         StoreJob(const TorrentID &torrentID, LoadTorrentParams resumeData);
-        void perform(const Path &resumeDataDir) override;
+        void perform(const Path &resumeDataDir, Utils::IO::SaveBatch &batch) override;
 
     private:
         const TorrentID m_torrentID;
@@ -92,7 +92,7 @@ namespace
     {
     public:
         explicit RemoveJob(const TorrentID &torrentID);
-        void perform(const Path &resumeDataDir) override;
+        void perform(const Path &resumeDataDir, Utils::IO::SaveBatch &batch) override;
 
     private:
         const TorrentID m_torrentID;
@@ -102,7 +102,7 @@ namespace
     {
     public:
         explicit StoreQueueJob(const QList<TorrentID> &queue);
-        void perform(const Path &resumeDataDir) override;
+        void perform(const Path &resumeDataDir, Utils::IO::SaveBatch &batch) override;
 
     private:
         const QList<TorrentID> m_queue;
@@ -512,11 +512,23 @@ void BitTorrent::BencodeResumeDataStorage::Worker::run()
             }
         }
 
-        std::unique_ptr<Job> job = std::move(m_jobs.front());
-        m_jobs.pop();
+        // Do all the queued jobs as one batch. At exit, and when the resume data of all torrents
+        // is saved, there is a job for nearly every torrent, and saving the files of a batch
+        // is far faster than saving them one by one.
+        std::queue<std::unique_ptr<Job>> jobs;
+        jobs.swap(m_jobs);
         jobsLocker.unlock();
 
-        job->perform(m_resumeDataDir);
+        Utils::IO::SaveBatch batch;
+        for (; !jobs.empty(); jobs.pop())
+            jobs.front()->perform(m_resumeDataDir, batch);
+
+        const QList<Utils::IO::SaveBatch::Error> errors = batch.commit();
+        for (const Utils::IO::SaveBatch::Error &error : errors)
+        {
+            LogMsg(ResumeDataStorage::tr("Couldn't save data to '%1'. Error: %2")
+                    .arg(error.path.toString(), error.message), Log::CRITICAL);
+        }
     }
 }
 
@@ -559,7 +571,7 @@ namespace
     {
     }
 
-    void StoreJob::perform(const Path &resumeDataDir)
+    void StoreJob::perform(const Path &resumeDataDir, Utils::IO::SaveBatch &batch)
     {
         // We need to adjust native libtorrent resume data
         lt::add_torrent_params p = m_resumeData.ltAddTorrentParams;
@@ -598,7 +610,7 @@ namespace
             metadataDict.insert(dataDict.extract("comment"));
 
             const Path torrentFilepath = resumeDataDir / Path(u"%1.torrent"_s.arg(m_torrentID.toString()));
-            const nonstd::expected<void, QString> result = Utils::IO::saveToFile(torrentFilepath, metadata);
+            const nonstd::expected<void, QString> result = batch.save(torrentFilepath, metadata);
             if (!result)
             {
                 LogMsg(ResumeDataStorage::tr("Couldn't save torrent metadata to '%1'. Error: %2.")
@@ -635,7 +647,7 @@ namespace
         }
 
         const Path resumeFilepath = resumeDataDir / Path(u"%1.fastresume"_s.arg(m_torrentID.toString()));
-        const nonstd::expected<void, QString> result = Utils::IO::saveToFile(resumeFilepath, data);
+        const nonstd::expected<void, QString> result = batch.save(resumeFilepath, data);
         if (!result)
         {
             LogMsg(ResumeDataStorage::tr("Couldn't save torrent resume data to '%1'. Error: %2.")
@@ -648,13 +660,13 @@ namespace
     {
     }
 
-    void RemoveJob::perform(const Path &resumeDataDir)
+    void RemoveJob::perform(const Path &resumeDataDir, Utils::IO::SaveBatch &batch)
     {
         const Path resumeFilename {u"%1.fastresume"_s.arg(m_torrentID.toString())};
-        Utils::Fs::removeFile(resumeDataDir / resumeFilename);
+        batch.remove(resumeDataDir / resumeFilename);
 
         const Path torrentFilename {u"%1.torrent"_s.arg(m_torrentID.toString())};
-        Utils::Fs::removeFile(resumeDataDir / torrentFilename);
+        batch.remove(resumeDataDir / torrentFilename);
     }
 
     StoreQueueJob::StoreQueueJob(const QList<TorrentID> &queue)
@@ -662,7 +674,7 @@ namespace
     {
     }
 
-    void StoreQueueJob::perform(const Path &resumeDataDir)
+    void StoreQueueJob::perform(const Path &resumeDataDir, Utils::IO::SaveBatch &batch)
     {
         QByteArray data;
         data.reserve(((BitTorrent::TorrentID::length() * 2) + 1) * m_queue.size());
@@ -670,7 +682,7 @@ namespace
             data += (torrentID.toString().toLatin1() + '\n');
 
         const Path filepath = resumeDataDir / Path(u"queue"_s);
-        const nonstd::expected<void, QString> result = Utils::IO::saveToFile(filepath, data);
+        const nonstd::expected<void, QString> result = batch.save(filepath, data);
         if (!result)
         {
             LogMsg(ResumeDataStorage::tr("Couldn't save data to '%1'. Error: %2")
