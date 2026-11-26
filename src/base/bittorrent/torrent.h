@@ -209,6 +209,8 @@ namespace BitTorrent
         virtual int piecesHave() const = 0;
         virtual qreal progress() const = 0;
 
+        // These and creationDate() needn't be in local time (TorrentImpl's are in UTC,
+        // because converting local time to seconds since the epoch is slow)
         virtual QDateTime addedTime() const = 0;
         virtual QDateTime completedTime() const = 0;
         virtual QDateTime lastSeenComplete() const = 0;
