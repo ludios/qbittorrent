@@ -207,6 +207,8 @@
                         for (const rowId of tableInfo[currentSelectedTab].instance.selectedRowsIds())
                             tableInfo[currentSelectedTab].instance.removeRow(rowId);
 
+                        // also counts the rows that are left, for updateLabelCount()
+                        tableInfo[currentSelectedTab].instance.updateTable();
                         updateLabelCount();
                     }
                 },

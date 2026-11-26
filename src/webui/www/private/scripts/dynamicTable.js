@@ -968,6 +968,7 @@ window.qBittorrent.DynamicTable ??= (() => {
          */
         rerender(rows = this.getFilteredAndSortedRows()) {
             this.renderedRows = rows;
+            this.isRerenderPending = false;
 
             // set the scrollable height
             const tableHeight = rows.length * this.rowHeight;
@@ -1017,6 +1018,23 @@ window.qBittorrent.DynamicTable ??= (() => {
             // restore focus so keyboard navigation continues working
             if (hadFocus)
                 this.getTrByRowId(this.getSelectedRowId())?.focus({ preventScroll: true });
+        }
+
+        /**
+         * Renders the table once the running script is done, unless something else renders it before then.
+         * Rendering finds and sorts all rows, so removing a thousand rows must not render the table a thousand times.
+         */
+        rerenderLater() {
+            // it has rows that no longer exist
+            this.renderedRows = undefined;
+            if (this.isRerenderPending)
+                return;
+
+            this.isRerenderPending = true;
+            queueMicrotask(() => {
+                if (this.isRerenderPending)
+                    this.rerender();
+            });
         }
 
         createRowElement(row, top = -1) {
@@ -1077,7 +1095,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             this.selectedRows.erase(rowId);
             this.rows.delete(rowId);
             if (this.useVirtualList) {
-                this.rerender();
+                this.rerenderLater();
             }
             else {
                 const tr = this.getTrByRowId(rowId);
