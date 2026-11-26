@@ -29,10 +29,18 @@
 
 #include "tagset.h"
 
+#include "utils/compare.h"
+
 bool TagLessThan::operator()(const Tag &left, const Tag &right) const
 {
-    const int result = m_compare(left.toString(), right.toString());
+    // Every torrent has a TagSet, so the comparators aren't members: each one may hold
+    // a QCollator, which is slow to create and takes about 1 KiB of memory.
+    // They are thread-local because QCollator is reentrant, but not thread-safe.
+    thread_local const Utils::Compare::NaturalCompare<Qt::CaseInsensitive> compare;
+    thread_local const Utils::Compare::NaturalCompare<Qt::CaseSensitive> subCompare;
+
+    const int result = compare(left.toString(), right.toString());
     if (result != 0)
         return (result < 0);
-    return (m_subCompare(left.toString(), right.toString()) < 0);
+    return (subCompare(left.toString(), right.toString()) < 0);
 }

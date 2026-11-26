@@ -42,6 +42,7 @@
 #include "base/bittorrent/torrent.h"
 #include "base/global.h"
 #include "base/unicodestrings.h"
+#include "base/utils/compare.h"
 #include "base/utils/fs.h"
 #include "ui_torrentoptionsdialog.h"
 #include "utils.h"

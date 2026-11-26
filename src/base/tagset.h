@@ -33,16 +33,11 @@
 
 #include "orderedset.h"
 #include "tag.h"
-#include "utils/compare.h"
 
 class TagLessThan
 {
 public:
     bool operator()(const Tag &left, const Tag &right) const;
-
-private:
-    Utils::Compare::NaturalCompare<Qt::CaseInsensitive> m_compare;
-    Utils::Compare::NaturalCompare<Qt::CaseSensitive> m_subCompare;
 };
 
 using TagSet = OrderedSet<Tag, TagLessThan>;
