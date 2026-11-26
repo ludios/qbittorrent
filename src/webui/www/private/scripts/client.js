@@ -1061,8 +1061,14 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                             updateCategories = true;
                         }
                         if (responseJSON["categories_removed"]) {
-                            for (const category of responseJSON["categories_removed"])
+                            for (const category of responseJSON["categories_removed"]) {
                                 window.qBittorrent.Client.categoryMap.delete(category);
+                                if (selectedCategory === category) {
+                                    selectedCategory = CATEGORIES_ALL;
+                                    localPreferences.set("selected_category", selectedCategory);
+                                    updateTorrents = true;
+                                }
+                            }
                             updateCategories = true;
                         }
                         if (responseJSON["tags"]) {
@@ -1073,8 +1079,14 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                             updateTags = true;
                         }
                         if (responseJSON["tags_removed"]) {
-                            for (const tag of responseJSON["tags_removed"])
+                            for (const tag of responseJSON["tags_removed"]) {
                                 window.qBittorrent.Client.tagMap.delete(tag);
+                                if (selectedTag === tag) {
+                                    selectedTag = TAGS_ALL;
+                                    localPreferences.set("selected_tag", selectedTag);
+                                    updateTorrents = true;
+                                }
+                            }
                             updateTags = true;
                         }
                         if (responseJSON["trackers"]) {
