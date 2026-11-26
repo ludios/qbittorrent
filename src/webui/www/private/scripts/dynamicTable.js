@@ -3011,9 +3011,13 @@ window.qBittorrent.DynamicTable ??= (() => {
         toggleNodeTreeCheckbox(rowId, checkState) {
             const node = this.getNode(rowId);
             node.checked = checkState;
+            // with optimized table rendering, a row that isn't rendered has no checkbox,
+            // and gets one in the state of its node when it is rendered
             const checkbox = document.getElementById(`cbRename${rowId}`);
-            checkbox.checked = node.checked === 0;
-            checkbox.state = checkbox.checked ? "checked" : "unchecked";
+            if (checkbox !== null) {
+                checkbox.checked = node.checked === 0;
+                checkbox.state = checkbox.checked ? "checked" : "unchecked";
+            }
 
             for (let i = 0; i < node.children.length; ++i)
                 this.toggleNodeTreeCheckbox(node.children[i].rowId, checkState);
