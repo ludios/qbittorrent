@@ -488,6 +488,19 @@ void TransferListWidget::topQueuePosSelectedTorrents()
         BitTorrent::Session::instance()->topTorrentsQueuePos(extractIDs(getSelectedTorrents()));
 }
 
+void TransferListWidget::topQueuePosSelectedTorrentsInOrder()
+{
+    // the selected rows, in the order that the list shows them
+    QModelIndexList selectedRows = selectionModel()->selectedRows();
+    std::ranges::sort(selectedRows, std::less(), &QModelIndex::row);
+
+    QList<BitTorrent::TorrentID> torrentIDs;
+    torrentIDs.reserve(selectedRows.size());
+    for (const QModelIndex &index : asConst(selectedRows))
+        torrentIDs << m_listModel->torrentHandle(mapToSource(index))->id();
+    BitTorrent::Session::instance()->topTorrentsQueuePosInOrder(torrentIDs);
+}
+
 void TransferListWidget::bottomQueuePosSelectedTorrents()
 {
     if (app()->mainWindow()->currentTabWidget() == this)
@@ -997,6 +1010,8 @@ void TransferListWidget::displayListMenu()
     connect(actionTopQueuePos, &QAction::triggered, this, &TransferListWidget::topQueuePosSelectedTorrents);
     auto *actionBottomQueuePos = new QAction(UIThemeManager::instance()->getIcon(u"go-bottom"_s), tr("Move to &bottom", "i.e. Move to bottom of the queue"), listMenu);
     connect(actionBottomQueuePos, &QAction::triggered, this, &TransferListWidget::bottomQueuePosSelectedTorrents);
+    auto *actionTopQueuePosInOrder = new QAction(UIThemeManager::instance()->getIcon(u"go-top"_s), tr("Queue selection in this &order", "i.e. Move to top of the queue, in the order of the list"), listMenu);
+    connect(actionTopQueuePosInOrder, &QAction::triggered, this, &TransferListWidget::topQueuePosSelectedTorrentsInOrder);
     auto *actionSetTorrentPath = new QAction(UIThemeManager::instance()->getIcon(u"set-location"_s, u"inode-directory"_s), tr("Set loc&ation..."), listMenu);
     connect(actionSetTorrentPath, &QAction::triggered, this, &TransferListWidget::setSelectedTorrentsLocation);
     auto *actionForceRecheck = new QAction(UIThemeManager::instance()->getIcon(u"force-recheck"_s, u"document-edit-verify"_s), tr("Force rec&heck"), listMenu);
@@ -1288,6 +1303,8 @@ void TransferListWidget::displayListMenu()
         queueMenu->addAction(actionIncreaseQueuePos);
         queueMenu->addAction(actionDecreaseQueuePos);
         queueMenu->addAction(actionBottomQueuePos);
+        queueMenu->addSeparator();
+        queueMenu->addAction(actionTopQueuePosInOrder);
     }
 
     QMenu *copySubMenu = listMenu->addMenu(UIThemeManager::instance()->getIcon(u"edit-copy"_s), tr("&Copy"));

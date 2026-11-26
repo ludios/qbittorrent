@@ -2633,6 +2633,19 @@ void SessionImpl::topTorrentsQueuePos(const QList<TorrentID> &ids)
     m_torrentsQueueChanged = true;
 }
 
+void SessionImpl::topTorrentsQueuePosInOrder(const QList<TorrentID> &ids)
+{
+    // Top torrents queue position (starting with the last one, so that the first one ends up at the top)
+    for (const TorrentID &id : std::views::reverse(ids))
+    {
+        const TorrentImpl *torrent = m_torrents.value(id);
+        if (torrent && (torrent->queuePosition() >= 0))
+            torrentQueuePositionTop(torrent->nativeHandle());
+    }
+
+    m_torrentsQueueChanged = true;
+}
+
 void SessionImpl::bottomTorrentsQueuePos(const QList<TorrentID> &ids)
 {
     // Bottom torrents queue position (starting with the one in the highest queue position)

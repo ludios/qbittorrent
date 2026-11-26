@@ -453,6 +453,7 @@ namespace BitTorrent
         void increaseTorrentsQueuePos(const QList<TorrentID> &ids) override;
         void decreaseTorrentsQueuePos(const QList<TorrentID> &ids) override;
         void topTorrentsQueuePos(const QList<TorrentID> &ids) override;
+        void topTorrentsQueuePosInOrder(const QList<TorrentID> &ids) override;
         void bottomTorrentsQueuePos(const QList<TorrentID> &ids) override;
 
         QString lastExternalIPv4Address() const override;

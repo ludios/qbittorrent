@@ -82,6 +82,7 @@ public slots:
     void increaseQueuePosSelectedTorrents();
     void decreaseQueuePosSelectedTorrents();
     void topQueuePosSelectedTorrents();
+    void topQueuePosSelectedTorrentsInOrder();
     void bottomQueuePosSelectedTorrents();
     void copySelectedMagnetURIs() const;
     void copySelectedNames() const;

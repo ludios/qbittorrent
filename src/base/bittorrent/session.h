@@ -479,6 +479,9 @@ namespace BitTorrent
         virtual void increaseTorrentsQueuePos(const QList<TorrentID> &ids) = 0;
         virtual void decreaseTorrentsQueuePos(const QList<TorrentID> &ids) = 0;
         virtual void topTorrentsQueuePos(const QList<TorrentID> &ids) = 0;
+        // moves the torrents to the top of the queue in the order of `ids`, unlike topTorrentsQueuePos(),
+        // which keeps the order that they have in the queue
+        virtual void topTorrentsQueuePosInOrder(const QList<TorrentID> &ids) = 0;
         virtual void bottomTorrentsQueuePos(const QList<TorrentID> &ids) = 0;
 
         virtual QString lastExternalIPv4Address() const = 0;
