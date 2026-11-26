@@ -211,7 +211,7 @@ void CustomDiskIOThread::settings_updated()
 
 void CustomDiskIOThread::handleCompleteFiles(lt::storage_index_t storage, const Path &savePath)
 {
-    const StorageData storageData = m_storageData[storage];
+    const StorageData &storageData = m_storageData[storage];
     const lt::file_storage &fileStorage = storageData.files;
     for (const lt::file_index_t fileIndex : fileStorage.file_range())
     {
@@ -221,6 +221,12 @@ void CustomDiskIOThread::handleCompleteFiles(lt::storage_index_t storage, const 
 
         // ignore pad files
         if (fileStorage.pad_file_at(fileIndex)) continue;
+
+        // This runs for each file of each torrent at startup, and few files have the extension,
+        // so look for it before making a Path. It is ASCII, so it can be compared byte by byte.
+        const lt::string_view fileName = fileStorage.file_name(fileIndex);
+        if (!QLatin1StringView(fileName.data(), static_cast<qsizetype>(fileName.size())).endsWith(QB_EXT, Qt::CaseInsensitive))
+            continue;
 
         const Path filePath {fileStorage.file_path(fileIndex)};
         if (filePath.hasExtension(QB_EXT))
