@@ -356,9 +356,9 @@ TorrentImpl::TorrentImpl(SessionImpl *session, const lt::torrent_handle &nativeH
         m_torrentInfo = TorrentInfo(m_ltAddTorrentParams.ti);
 
         Q_ASSERT(m_filePaths.isEmpty());
-        Q_ASSERT(m_indexMap.isEmpty());
+        Q_ASSERT(m_nativeIndexes.isEmpty());
+        m_nativeIndexes = m_torrentInfo.nativeIndexes();
         const int filesCount = m_torrentInfo.filesCount();
-        m_indexMap.reserve(filesCount);
         m_filePriorities.reserve(filesCount);
         const std::vector<lt::download_priority_t> filePriorities =
                 resized(m_ltAddTorrentParams.file_priorities, m_ltAddTorrentParams.ti->num_files()
@@ -369,8 +369,7 @@ TorrentImpl::TorrentImpl(SessionImpl *session, const lt::torrent_handle &nativeH
 
         for (int i = 0; i < filesCount; ++i)
         {
-            const lt::file_index_t nativeIndex = m_torrentInfo.nativeIndexes().at(i);
-            m_indexMap[nativeIndex] = i;
+            const lt::file_index_t nativeIndex = m_nativeIndexes.at(i);
 
             const auto fileIter = m_ltAddTorrentParams.renamed_files.find(nativeIndex);
             if (fileIter != m_ltAddTorrentParams.renamed_files.end())
@@ -1886,6 +1885,8 @@ void TorrentImpl::endReceivedMetadataHandling(const Path &savePath, const PathLi
 
     const std::shared_ptr<lt::torrent_info> metadata = std::const_pointer_cast<lt::torrent_info>(nativeTorrentInfo());
     m_torrentInfo = TorrentInfo(*metadata);
+    // the same indexes as before, but this list shares its data with m_torrentInfo's
+    m_nativeIndexes = m_torrentInfo.nativeIndexes();
     m_filePriorities.reserve(filesCount());
     const auto nativeIndexes = m_torrentInfo.nativeIndexes();
     p.file_priorities = resized(p.file_priorities, metadata->files().num_files()
@@ -2205,7 +2206,7 @@ void TorrentImpl::handleSaveResumeData(lt::add_torrent_params params)
 
     if ((m_maintenanceJob == MaintenanceJob::HandleMetadata) && params.ti)
     {
-        Q_ASSERT(m_indexMap.isEmpty());
+        Q_ASSERT(m_nativeIndexes.isEmpty());
 
         const auto isSeedMode = static_cast<bool>(m_ltAddTorrentParams.flags & lt::torrent_flags::seed_mode);
         m_ltAddTorrentParams = std::move(params);
@@ -2236,14 +2237,10 @@ void TorrentImpl::handleSaveResumeData(lt::add_torrent_params params)
             }
         }
 
-        const auto nativeIndexes = metadata.nativeIndexes();
-        m_indexMap.reserve(filePaths.size());
+        m_nativeIndexes = metadata.nativeIndexes();
         for (qsizetype i = 0; i < filePaths.size(); ++i)
         {
-            const auto nativeIndex = nativeIndexes.at(i);
-            m_indexMap[nativeIndex] = i;
-
-            if (const auto it = renamedFiles.find(nativeIndex); it != renamedFiles.cend())
+            if (const auto it = renamedFiles.find(m_nativeIndexes.at(i)); it != renamedFiles.cend())
                 filePaths[i] = Path(it->second);
         }
 
@@ -2540,7 +2537,12 @@ lt::torrent_handle TorrentImpl::nativeHandle() const
 
 int TorrentImpl::fileIndexFromNative(const lt::file_index_t nativeFileIndex) const
 {
-    return m_indexMap.value(nativeFileIndex, -1);
+    // m_nativeIndexes is in ascending order
+    const auto iter = std::ranges::lower_bound(m_nativeIndexes, nativeFileIndex);
+    if ((iter == m_nativeIndexes.cend()) || (*iter != nativeFileIndex))
+        return -1;
+
+    return static_cast<int>(iter - m_nativeIndexes.cbegin());
 }
 
 void TorrentImpl::setMetadata(const TorrentInfo &torrentInfo)

@@ -336,7 +336,9 @@ namespace BitTorrent
         PathList m_filePaths;
         // the common root folder of the files (empty if there is none), once rootPath() has looked for it
         mutable std::optional<Path> m_rootFolder;
-        QHash<lt::file_index_t, int> m_indexMap;
+        // The index that libtorrent has for each file (it also counts pad files, which aren't
+        // in this list), in ascending order. This shares its data with m_torrentInfo's list.
+        QList<lt::file_index_t> m_nativeIndexes;
         QList<DownloadPriority> m_filePriorities;
         QBitArray m_completedFiles;
         SpeedMonitor m_payloadRateMonitor;
