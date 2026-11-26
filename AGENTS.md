@@ -132,12 +132,6 @@ For a change to the WebUI (`src/webui/www/`), also run the WebUI's tests, linter
 
 Because each tool's newest version is installed, a lint rule may fire on upstream's lines that the fork doesn't change; if so, ignore it.
 
-As of 2026-11, three of the fork's own commits fail these checks, so these failures aren't yours:
-
-- `check`: `TestUtilsMisc::testfriendlyUnitCompact` (in `test/testutilsmisc.cpp`) still expects the binary units that commit e30d0da48d6f replaced with decimal units.
-- `lint`: `prefer-template` on `private/scripts/addtorrent.js` line 92, from commit ab6cfc170b4f.
-- `format`: it splits the selector list that commit 61700362a3a8 added to `private/css/style.css` into one selector per line.
-
 # Using git safely
 
 **Other sessions may be staging and committing** here, including the files you are changing, and their edits can land between your last check and your commit. So, never use `git add FILE`, `git commit -a`, or `git commit -- FILES`. Instead, in the repository's top directory (elsewhere, a patch can silently miss files):
