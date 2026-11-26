@@ -2574,6 +2574,9 @@ window.qBittorrent.DynamicTable ??= (() => {
         }
 
         clear() {
+            // The file tree goes first: the table makes its list of rows from it, and it would render
+            // an empty table as high as the files of the old tree need, and fail to sort it
+            this.fileTree.clear();
             super.clear();
             this.collapseState.clear();
         }

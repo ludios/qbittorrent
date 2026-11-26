@@ -62,10 +62,17 @@ window.qBittorrent.FileTree ??= (() => {
 
         setRoot(root) {
             this.#root = root;
+            // without the nodes of the previous tree
+            this.#nodeMap = {};
             this.#generateNodeMap(root);
 
             if (this.#root.isFolder)
                 this.#root.calculateSize();
+        }
+
+        clear() {
+            this.#root = null;
+            this.#nodeMap = {};
         }
 
         getRoot() {
