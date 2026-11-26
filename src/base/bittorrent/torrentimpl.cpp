@@ -406,7 +406,12 @@ TorrentImpl::TorrentImpl(SessionImpl *session, const lt::torrent_handle &nativeH
 
     updateState();
 
-    if (hasMetadata())
+    // libtorrent has given each piece a priority already: from the priorities of the files,
+    // and then from the piece priorities in the resume data, if it has any. Those may not
+    // agree with m_hasFirstLastPiecePriority, so replace them. Without them, don't set
+    // the same priorities again: it makes libtorrent create a piece picker for the torrent,
+    // also when the torrent is complete and doesn't need one.
+    if (hasMetadata() && (m_hasFirstLastPiecePriority || !m_ltAddTorrentParams.piece_priorities.empty()))
         applyFirstLastPiecePriority(m_hasFirstLastPiecePriority);
 }
 
