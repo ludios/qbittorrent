@@ -1193,7 +1193,16 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                     syncData(document.hidden
                         ? (window.qBittorrent.Cache.preferences.get().web_ui_session_timeout * 1000) / 2
                         : 2000);
-                });
+                })
+            .catch((error) => {
+                // The response couldn't be read or handled (for example, a proxy answered in place of
+                // qBittorrent). Syncing must go on, and with all data, because only a part of this
+                // response's may have been applied.
+                console.error(error);
+                syncMainDataLastResponseId = 0;
+                syncRequestInProgress = false;
+                syncData(2000);
+            });
     };
 
     updateMainData = () => {
