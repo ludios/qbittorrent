@@ -119,7 +119,8 @@ using namespace BitTorrent;
 
 const Path CATEGORIES_FILE_NAME {u"categories.json"_s};
 const Path ADDITIONAL_TRACKERS_FROM_URL_FILE_NAME {u"additional_trackers_from_url.txt"_s};
-const int MAX_PROCESSING_RESUMEDATA_COUNT = 50;
+const int MAX_PROCESSING_RESUMEDATA_COUNT = 250;
+const std::chrono::milliseconds MIN_READ_ALERTS_INTERVAL {1};
 const std::chrono::seconds FREEDISKSPACE_CHECK_TIMEOUT = 30s;
 
 namespace
@@ -585,6 +586,7 @@ SessionImpl::SessionImpl(QObject *parent)
     , m_resumeDataTimer {new QTimer(this)}
     , m_ioThread {new QThread}
     , m_asyncWorker {new QThreadPool(this)}
+    , m_readAlertsTimer {new QTimer(this)}
     , m_recentErroredTorrentsTimer {new QTimer(this)}
     , m_freeDiskSpaceChecker {new FreeDiskSpaceChecker(savePath())}
     , m_freeDiskSpaceCheckingTimer {new QTimer(this)}
@@ -603,6 +605,11 @@ SessionImpl::SessionImpl(QObject *parent)
         while (m_sslPort == port())
             m_sslPort = Utils::Random::rand(1024, 65535);
     }
+
+    m_readAlertsTimer->setSingleShot(true);
+    m_readAlertsTimer->setTimerType(Qt::PreciseTimer);
+    m_readAlertsTimer->setInterval(MIN_READ_ALERTS_INTERVAL);
+    connect(m_readAlertsTimer, &QTimer::timeout, this, &SessionImpl::readAlerts);
 
     m_recentErroredTorrentsTimer->setSingleShot(true);
     m_recentErroredTorrentsTimer->setInterval(1s);
@@ -1793,7 +1800,7 @@ void SessionImpl::initializeNativeSession()
 
     m_nativeSession->set_alert_notify([this]()
     {
-        QMetaObject::invokeMethod(this, &SessionImpl::readAlerts, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, &SessionImpl::handleAlertsPosted, Qt::QueuedConnection);
     });
 
     // Enabling plugins
@@ -5762,9 +5769,29 @@ void SessionImpl::setTorrentContentLayout(const TorrentContentLayout value)
     m_torrentContentLayout = value;
 }
 
+void SessionImpl::handleAlertsPosted()
+{
+    // libtorrent notifies us when it posts an alert to an empty queue. When this thread handles
+    // alerts faster than libtorrent posts them, nearly every alert is posted to an empty queue.
+    // That happens with millions of alerts at startup, when libtorrent posts one for each file
+    // of each complete torrent. Both threads then spend more time on waking up this thread
+    // than on the alerts. So when alerts have just been read, leave the new ones in the queue
+    // for about a millisecond, where more alerts join them without another notification.
+    if (m_readAlertsTime.isValid() && (m_readAlertsTime.durationElapsed() < MIN_READ_ALERTS_INTERVAL))
+    {
+        if (!m_readAlertsTimer->isActive())
+            m_readAlertsTimer->start();
+    }
+    else
+    {
+        readAlerts();
+    }
+}
+
 // Read alerts sent by libtorrent session
 void SessionImpl::readAlerts()
 {
+    m_readAlertsTime.start();
     fetchPendingAlerts();
 
     Q_ASSERT(m_loadedTorrents.isEmpty());

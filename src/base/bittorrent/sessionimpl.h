@@ -517,6 +517,7 @@ namespace BitTorrent
 
     private slots:
         void configureDeferred();
+        void handleAlertsPosted();
         void readAlerts();
         void enqueueRefresh();
         void generateResumeData();
@@ -849,6 +850,10 @@ namespace BitTorrent
         // (torrent.tracker_name.tracker_local_endpoint.protocol_version.num_peers)
         QHash<lt::torrent_handle, QHash<std::string, QHash<lt::tcp::endpoint, QMap<int, int>>>> m_updatedTrackerStatuses;
         QMutex m_updatedTrackerStatusesMutex;
+
+        // calls readAlerts() later if it has just been called
+        QTimer *m_readAlertsTimer = nullptr;
+        QElapsedTimer m_readAlertsTime;
 
         // I/O errored torrents
         QSet<TorrentID> m_recentErroredTorrents;
