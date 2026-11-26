@@ -573,11 +573,13 @@ Path TorrentImpl::rootPath() const
     if (!hasMetadata())
         return {};
 
-    const Path relativeRootPath = Path::findRootFolder(filePaths());
-    if (relativeRootPath.isEmpty())
+    if (!m_rootFolder)
+        m_rootFolder = Path::findRootFolder(filePaths());
+
+    if (m_rootFolder->isEmpty())
         return {};
 
-    return (actualStorageLocation() / relativeRootPath);
+    return (actualStorageLocation() / *m_rootFolder);
 }
 
 Path TorrentImpl::contentPath() const
@@ -1844,6 +1846,7 @@ void TorrentImpl::endReceivedMetadataHandling(const Path &savePath, const PathLi
     Q_ASSERT(m_filePaths.isEmpty());
     if (!m_filePaths.isEmpty()) [[unlikely]]
         m_filePaths.clear();
+    m_rootFolder.reset();
 
     lt::add_torrent_params &p = m_ltAddTorrentParams;
 
@@ -2341,6 +2344,7 @@ void TorrentImpl::handleFileRenamed(const lt::file_index_t nativeFileIndex, cons
     else
     {
         m_filePaths[fileIndex] = newFilePath;
+        m_rootFolder.reset();
 
         // Remove empty leftover folders
         // For example renaming "a/b/c" to "d/b/c", then folders "a/b" and "a" will
