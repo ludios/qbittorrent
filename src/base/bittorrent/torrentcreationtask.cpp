@@ -29,9 +29,9 @@
 
 #include "torrentcreationtask.h"
 
-#include "base/addtorrentmanager.h"
-#include "base/interfaces/iapplication.h"
 #include "base/bittorrent/addtorrentparams.h"
+#include "base/bittorrent/session.h"
+#include "base/bittorrent/torrentdescriptor.h"
 
 BitTorrent::TorrentCreationTask::TorrentCreationTask(IApplication *app, const QString &id
         , TorrentCreator *torrentCreator, bool startSeeding, QObject *parent)
@@ -54,7 +54,7 @@ BitTorrent::TorrentCreationTask::TorrentCreationTask(IApplication *app, const QS
     });
 
     connect(torrentCreator, &BitTorrent::TorrentCreator::creationSuccess, this
-            , [this, app, startSeeding](const TorrentCreatorResult &result)
+            , [this, startSeeding](const TorrentCreatorResult &result)
     {
         m_timeFinished = QDateTime::currentDateTime();
         m_result = result;
@@ -72,7 +72,9 @@ BitTorrent::TorrentCreationTask::TorrentCreationTask(IApplication *app, const QS
         params.useAutoTMM = false;  // otherwise if it is on by default, it will overwrite `savePath` to the default save path
         params.useDownloadPath = false;
 
-        if (!app->addTorrentManager()->addTorrent(result.torrentFilePath.data(), params))
+        // Not added through AddTorrentManager, which may delete the file, though the WebUI exports it from there
+        const auto loadResult = TorrentDescriptor::loadFromFile(result.torrentFilePath);
+        if (!loadResult || !Session::instance()->addTorrent(loadResult.value(), params))
             m_errorMsg = tr("Failed to start seeding.");
     });
 
