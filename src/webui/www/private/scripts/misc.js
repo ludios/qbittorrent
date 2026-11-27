@@ -99,7 +99,7 @@ window.qBittorrent.Misc ??= (() => {
 
         const units = [
             "B",
-            "KB",
+            "kB",
             "MB",
             "GB",
             "TB",
@@ -108,7 +108,7 @@ window.qBittorrent.Misc ??= (() => {
         ];
 
         const friendlyUnitPrecision = (sizeUnit) => {
-            if (sizeUnit <= 2) // KB, MB
+            if (sizeUnit <= 2) // kB, MB
                 return 1;
             else if (sizeUnit === 3) // GB
                 return 2;

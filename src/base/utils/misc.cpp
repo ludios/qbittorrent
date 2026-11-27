@@ -57,7 +57,7 @@ namespace
     const struct { const char *source; const char *comment; } units[] =
     {
         QT_TRANSLATE_NOOP3("misc", "B", "bytes"),
-        QT_TRANSLATE_NOOP3("misc", "KB", "kilobytes (1000 bytes)"),
+        QT_TRANSLATE_NOOP3("misc", "kB", "kilobytes (1000 bytes)"),
         QT_TRANSLATE_NOOP3("misc", "MB", "megabytes (1000 kilobytes)"),
         QT_TRANSLATE_NOOP3("misc", "GB", "gigabytes (1000 megabytes)"),
         QT_TRANSLATE_NOOP3("misc", "TB", "terabytes (1000 gigabytes)"),
@@ -65,7 +65,7 @@ namespace
         QT_TRANSLATE_NOOP3("misc", "EB", "exabytes (1000 petabytes)")
     };
 
-    // return best userfriendly storage unit (B, KB, MB, GB, TB, ...)
+    // return best userfriendly storage unit (B, kB, MB, GB, TB, ...)
     // value must be given in bytes
     // to send numbers instead of strings with suffixes
     struct SplitToFriendlyUnitResult

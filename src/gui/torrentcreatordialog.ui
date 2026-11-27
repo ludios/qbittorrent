@@ -273,7 +273,7 @@
                   <string>Disabled</string>
                  </property>
                  <property name="suffix">
-                  <string> KB</string>
+                  <string> kB</string>
                  </property>
                  <property name="minimum">
                   <number>-1</number>

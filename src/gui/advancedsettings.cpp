@@ -590,7 +590,7 @@ void AdvancedSettings::loadAdvancedSettings()
     m_spinBoxDiskQueueSize.setMinimum(1);
     m_spinBoxDiskQueueSize.setMaximum(std::numeric_limits<int>::max() / 1000);
     m_spinBoxDiskQueueSize.setValue(session->diskQueueSize() / 1000);
-    m_spinBoxDiskQueueSize.setSuffix(tr(" KB"));
+    m_spinBoxDiskQueueSize.setSuffix(tr(" kB"));
     addRow(DISK_QUEUE_SIZE, (tr("Disk queue size") + u' ' + makeLink(u"https://www.libtorrent.org/reference-Settings.html#max_queued_disk_bytes", u"(?)"))
             , &m_spinBoxDiskQueueSize);
 #ifdef QBT_USES_LIBTORRENT2
@@ -634,13 +634,13 @@ void AdvancedSettings::loadAdvancedSettings()
     // Send buffer watermark
     m_spinBoxSendBufferWatermark.setMinimum(1);
     m_spinBoxSendBufferWatermark.setMaximum(std::numeric_limits<int>::max());
-    m_spinBoxSendBufferWatermark.setSuffix(tr(" KB"));
+    m_spinBoxSendBufferWatermark.setSuffix(tr(" kB"));
     m_spinBoxSendBufferWatermark.setValue(session->sendBufferWatermark());
     addRow(SEND_BUF_WATERMARK, (tr("Send buffer watermark") + u' ' + makeLink(u"https://www.libtorrent.org/reference-Settings.html#send_buffer_watermark", u"(?)"))
             , &m_spinBoxSendBufferWatermark);
     m_spinBoxSendBufferLowWatermark.setMinimum(1);
     m_spinBoxSendBufferLowWatermark.setMaximum(std::numeric_limits<int>::max());
-    m_spinBoxSendBufferLowWatermark.setSuffix(tr(" KB"));
+    m_spinBoxSendBufferLowWatermark.setSuffix(tr(" kB"));
     m_spinBoxSendBufferLowWatermark.setValue(session->sendBufferLowWatermark());
     addRow(SEND_BUF_LOW_WATERMARK, (tr("Send buffer low watermark") + u' ' + makeLink(u"https://www.libtorrent.org/reference-Settings.html#send_buffer_low_watermark", u"(?)"))
             , &m_spinBoxSendBufferLowWatermark);
@@ -660,7 +660,7 @@ void AdvancedSettings::loadAdvancedSettings()
     m_spinBoxSocketSendBufferSize.setMinimum(0);
     m_spinBoxSocketSendBufferSize.setMaximum(std::numeric_limits<int>::max() / 1000);
     m_spinBoxSocketSendBufferSize.setValue(session->socketSendBufferSize() / 1000);
-    m_spinBoxSocketSendBufferSize.setSuffix(tr(" KB"));
+    m_spinBoxSocketSendBufferSize.setSuffix(tr(" kB"));
     m_spinBoxSocketSendBufferSize.setSpecialValueText(tr("0 (system default)"));
     addRow(SOCKET_SEND_BUFFER_SIZE, (tr("Socket send buffer size [0: system default]") + u' ' + makeLink(u"https://www.libtorrent.org/reference-Settings.html#send_socket_buffer_size", u"(?)"))
             , &m_spinBoxSocketSendBufferSize);
@@ -668,7 +668,7 @@ void AdvancedSettings::loadAdvancedSettings()
     m_spinBoxSocketReceiveBufferSize.setMinimum(0);
     m_spinBoxSocketReceiveBufferSize.setMaximum(std::numeric_limits<int>::max() / 1000);
     m_spinBoxSocketReceiveBufferSize.setValue(session->socketReceiveBufferSize() / 1000);
-    m_spinBoxSocketReceiveBufferSize.setSuffix(tr(" KB"));
+    m_spinBoxSocketReceiveBufferSize.setSuffix(tr(" kB"));
     m_spinBoxSocketReceiveBufferSize.setSpecialValueText(tr("0 (system default)"));
     addRow(SOCKET_RECEIVE_BUFFER_SIZE, (tr("Socket receive buffer size [0: system default]") + u' ' + makeLink(u"https://www.libtorrent.org/reference-Settings.html#recv_socket_buffer_size", u"(?)"))
             , &m_spinBoxSocketReceiveBufferSize);

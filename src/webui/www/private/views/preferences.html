@@ -106,7 +106,7 @@
                 <tr>
                     <td><input type="checkbox" id="filelog_backup_checkbox" onclick="qBittorrent.Preferences.updateFileLogBackupEnabled();"></td>
                     <td><label id="filelogMaxSizeLabel" for="filelog_backup_checkbox">QBT_TR(Backup the log file after:)QBT_TR[CONTEXT=OptionsDialog]</label></td>
-                    <td><input id="filelog_max_size_input" type="number" min="1" max="1000000" value="65" onchange="qBittorrent.Preferences.numberInputLimiter(this);" aria-labelledby="filelogMaxSizeLabel">KB</td>
+                    <td><input id="filelog_max_size_input" type="number" min="1" max="1000000" value="65" onchange="qBittorrent.Preferences.numberInputLimiter(this);" aria-labelledby="filelogMaxSizeLabel">kB</td>
                 </tr>
                 <tr>
                     <td><input type="checkbox" id="filelog_delete_old_checkbox" onclick="qBittorrent.Preferences.updateFileLogDeleteEnabled();"></td>
@@ -628,11 +628,11 @@
                         <img src="images/slow_off.svg" style="height: 2.5em;" alt="QBT_TR(Alternative speed limits)QBT_TR[CONTEXT=MainWindow]">
                     </td>
                     <td><label for="upLimitValue">QBT_TR(Upload:)QBT_TR[CONTEXT=OptionsDialog]</label></td>
-                    <td><input type="number" id="upLimitValue" style="width: 6em;" min="0">&nbsp;&nbsp;KB/s</td>
+                    <td><input type="number" id="upLimitValue" style="width: 6em;" min="0">&nbsp;&nbsp;kB/s</td>
                 </tr>
                 <tr>
                     <td><label for="dlLimitValue">QBT_TR(Download:)QBT_TR[CONTEXT=OptionsDialog]</label></td>
-                    <td><input type="number" id="dlLimitValue" style="width: 6em;" min="0">&nbsp;&nbsp;KB/s</td>
+                    <td><input type="number" id="dlLimitValue" style="width: 6em;" min="0">&nbsp;&nbsp;kB/s</td>
                 </tr>
             </tbody>
         </table>
@@ -648,11 +648,11 @@
                         <img src="images/slow.svg" style="height: 2.5em;" alt="QBT_TR(Alternative speed limits)QBT_TR[CONTEXT=MainWindow]">
                     </td>
                     <td><label for="altUpLimitValue">QBT_TR(Upload:)QBT_TR[CONTEXT=OptionsDialog]</label></td>
-                    <td><input type="number" id="altUpLimitValue" style="width: 6em;" min="0">&nbsp;&nbsp;KB/s</td>
+                    <td><input type="number" id="altUpLimitValue" style="width: 6em;" min="0">&nbsp;&nbsp;kB/s</td>
                 </tr>
                 <tr>
                     <td><label for="altDlLimitValue">QBT_TR(Download:)QBT_TR[CONTEXT=OptionsDialog]</label></td>
-                    <td><input type="number" id="altDlLimitValue" style="width: 6em;" min="0">&nbsp;&nbsp;KB/s</td>
+                    <td><input type="number" id="altDlLimitValue" style="width: 6em;" min="0">&nbsp;&nbsp;kB/s</td>
                 </tr>
             </tbody>
         </table>
@@ -783,7 +783,7 @@
                             <label for="dlRateThresholdValue">QBT_TR(Download rate threshold:)QBT_TR[CONTEXT=OptionsDialog]</label>
                         </td>
                         <td>
-                            <input type="text" id="dlRateThresholdValue" style="width: 6em;">&nbsp;&nbsp;KB/s
+                            <input type="text" id="dlRateThresholdValue" style="width: 6em;">&nbsp;&nbsp;kB/s
                         </td>
                     </tr>
                     <tr>
@@ -791,7 +791,7 @@
                             <label for="ulRateThresholdValue">QBT_TR(Upload rate threshold:)QBT_TR[CONTEXT=OptionsDialog]</label>
                         </td>
                         <td>
-                            <input type="text" id="ulRateThresholdValue" style="width: 6em;">&nbsp;&nbsp;KB/s
+                            <input type="text" id="ulRateThresholdValue" style="width: 6em;">&nbsp;&nbsp;kB/s
                         </td>
                     </tr>
                     <tr>
@@ -1449,7 +1449,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                         <label for="diskQueueSize">QBT_TR(Disk queue size:)QBT_TR[CONTEXT=OptionsDialog]&nbsp;<a href="https://www.libtorrent.org/reference-Settings.html#max_queued_disk_bytes" target="_blank">(?)</a></label>
                     </td>
                     <td>
-                        <input type="text" id="diskQueueSize" style="width: 15em;">&nbsp;&nbsp;KB
+                        <input type="text" id="diskQueueSize" style="width: 15em;">&nbsp;&nbsp;kB
                     </td>
                 </tr>
                 <tr id="rowDiskIOType">
@@ -1517,7 +1517,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                         <label for="sendBufferWatermark">QBT_TR(Send buffer watermark:)QBT_TR[CONTEXT=OptionsDialog]&nbsp;<a href="https://www.libtorrent.org/reference-Settings.html#send_buffer_watermark" target="_blank">(?)</a></label>
                     </td>
                     <td>
-                        <input type="text" id="sendBufferWatermark" style="width: 15em;">&nbsp;&nbsp;KB
+                        <input type="text" id="sendBufferWatermark" style="width: 15em;">&nbsp;&nbsp;kB
                     </td>
                 </tr>
                 <tr>
@@ -1525,7 +1525,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                         <label for="sendBufferLowWatermark">QBT_TR(Send buffer low watermark:)QBT_TR[CONTEXT=OptionsDialog]&nbsp;<a href="https://www.libtorrent.org/reference-Settings.html#send_buffer_low_watermark" target="_blank">(?)</a></label>
                     </td>
                     <td>
-                        <input type="text" id="sendBufferLowWatermark" style="width: 15em;">&nbsp;&nbsp;KB
+                        <input type="text" id="sendBufferLowWatermark" style="width: 15em;">&nbsp;&nbsp;kB
                     </td>
                 </tr>
                 <tr>
@@ -1549,7 +1549,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                         <label for="socketSendBufferSize">QBT_TR(Socket send buffer size [0: system default]:)QBT_TR[CONTEXT=OptionsDialog]&nbsp;<a href="https://www.libtorrent.org/reference-Settings.html#send_socket_buffer_size" target="_blank">(?)</a></label>
                     </td>
                     <td>
-                        <input type="text" id="socketSendBufferSize" style="width: 15em;">&nbsp;&nbsp;KB
+                        <input type="text" id="socketSendBufferSize" style="width: 15em;">&nbsp;&nbsp;kB
                     </td>
                 </tr>
                 <tr>
@@ -1557,7 +1557,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                         <label for="socketReceiveBufferSize">QBT_TR(Socket receive buffer size [0: system default]:)QBT_TR[CONTEXT=OptionsDialog]&nbsp;<a href="https://www.libtorrent.org/reference-Settings.html#recv_socket_buffer_size" target="_blank">(?)</a></label>
                     </td>
                     <td>
-                        <input type="text" id="socketReceiveBufferSize" style="width: 15em;">&nbsp;&nbsp;KB
+                        <input type="text" id="socketReceiveBufferSize" style="width: 15em;">&nbsp;&nbsp;kB
                     </td>
                 </tr>
                 <tr>

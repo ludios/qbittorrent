@@ -65,7 +65,7 @@ namespace Utils::Misc
 
     QString unitString(SizeUnit unit, bool isSpeed = false);
 
-    // return the best user friendly storage unit (B, KB, MB, GB, TB)
+    // return the best user friendly storage unit (B, kB, MB, GB, TB)
     // value must be given in bytes
     QString friendlyUnit(qint64 bytes, bool isSpeed = false, int precision = -1);
     QString friendlyUnitCompact(qint64 bytes);

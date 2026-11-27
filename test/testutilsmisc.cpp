@@ -44,15 +44,15 @@ private slots:
     {
         QCOMPARE(Utils::Misc::friendlyUnitCompact(500), (u"500" + QChar::Nbsp + u"B"));
         QCOMPARE(Utils::Misc::friendlyUnitCompact(999), (u"999" + QChar::Nbsp + u"B"));
-        QCOMPARE(Utils::Misc::friendlyUnitCompact(1000), (u"1.00" + QChar::Nbsp + u"K"));
-        QCOMPARE(Utils::Misc::friendlyUnitCompact(1024), (u"1.02" + QChar::Nbsp + u"K"));
-        QCOMPARE(Utils::Misc::friendlyUnitCompact(5000), (u"5.00" + QChar::Nbsp + u"K"));
-        QCOMPARE(Utils::Misc::friendlyUnitCompact(10000), (u"10.0" + QChar::Nbsp + u"K"));
-        QCOMPARE(Utils::Misc::friendlyUnitCompact(15000), (u"15.0" + QChar::Nbsp + u"K"));
-        QCOMPARE(Utils::Misc::friendlyUnitCompact(15360), (u"15.3" + QChar::Nbsp + u"K"));
-        QCOMPARE(Utils::Misc::friendlyUnitCompact(100000), (u"100" + QChar::Nbsp + u"K"));
-        QCOMPARE(Utils::Misc::friendlyUnitCompact(150000), (u"150" + QChar::Nbsp + u"K"));
-        QCOMPARE(Utils::Misc::friendlyUnitCompact(153600), (u"153" + QChar::Nbsp + u"K"));
+        QCOMPARE(Utils::Misc::friendlyUnitCompact(1000), (u"1.00" + QChar::Nbsp + u"k"));
+        QCOMPARE(Utils::Misc::friendlyUnitCompact(1024), (u"1.02" + QChar::Nbsp + u"k"));
+        QCOMPARE(Utils::Misc::friendlyUnitCompact(5000), (u"5.00" + QChar::Nbsp + u"k"));
+        QCOMPARE(Utils::Misc::friendlyUnitCompact(10000), (u"10.0" + QChar::Nbsp + u"k"));
+        QCOMPARE(Utils::Misc::friendlyUnitCompact(15000), (u"15.0" + QChar::Nbsp + u"k"));
+        QCOMPARE(Utils::Misc::friendlyUnitCompact(15360), (u"15.3" + QChar::Nbsp + u"k"));
+        QCOMPARE(Utils::Misc::friendlyUnitCompact(100000), (u"100" + QChar::Nbsp + u"k"));
+        QCOMPARE(Utils::Misc::friendlyUnitCompact(150000), (u"150" + QChar::Nbsp + u"k"));
+        QCOMPARE(Utils::Misc::friendlyUnitCompact(153600), (u"153" + QChar::Nbsp + u"k"));
         QCOMPARE(Utils::Misc::friendlyUnitCompact(1000000), (u"1.00" + QChar::Nbsp + u"M"));
         QCOMPARE(Utils::Misc::friendlyUnitCompact(10000000), (u"10.0" + QChar::Nbsp + u"M"));
         QCOMPARE(Utils::Misc::friendlyUnitCompact(15000000), (u"15.0" + QChar::Nbsp + u"M"));

@@ -2087,8 +2087,8 @@ lt::settings_pack SessionImpl::loadLTSettings() const
         settingsPack.set_int(lt::settings_pack::active_limit, maxActiveTorrents());
         settingsPack.set_int(lt::settings_pack::active_seeds, maxActiveUploads());
         settingsPack.set_bool(lt::settings_pack::dont_count_slow_torrents, ignoreSlowTorrentsForQueueing());
-        settingsPack.set_int(lt::settings_pack::inactive_down_rate, downloadRateForSlowTorrents() * 1000); // KB to Bytes
-        settingsPack.set_int(lt::settings_pack::inactive_up_rate, uploadRateForSlowTorrents() * 1000); // KB to Bytes
+        settingsPack.set_int(lt::settings_pack::inactive_down_rate, downloadRateForSlowTorrents() * 1000); // kB to Bytes
+        settingsPack.set_int(lt::settings_pack::inactive_up_rate, uploadRateForSlowTorrents() * 1000); // kB to Bytes
         settingsPack.set_int(lt::settings_pack::auto_manage_startup, slowTorrentsInactivityTimer());
     }
     else
@@ -3517,14 +3517,14 @@ void SessionImpl::configureListeningInterface()
 
 int SessionImpl::globalDownloadSpeedLimit() const
 {
-    // Unfortunately the value was saved as KB instead of B.
+    // Unfortunately the value was saved as kB instead of B.
     // But it is better to pass it around internally(+ webui) as Bytes.
     return m_globalDownloadSpeedLimit * 1000;
 }
 
 void SessionImpl::setGlobalDownloadSpeedLimit(const int limit)
 {
-    // Unfortunately the value was saved as KB instead of B.
+    // Unfortunately the value was saved as kB instead of B.
     // But it is better to pass it around internally(+ webui) as Bytes.
     if (limit == globalDownloadSpeedLimit())
         return;
@@ -3542,14 +3542,14 @@ void SessionImpl::setGlobalDownloadSpeedLimit(const int limit)
 
 int SessionImpl::globalUploadSpeedLimit() const
 {
-    // Unfortunately the value was saved as KB instead of B.
+    // Unfortunately the value was saved as kB instead of B.
     // But it is better to pass it around internally(+ webui) as Bytes.
     return m_globalUploadSpeedLimit * 1000;
 }
 
 void SessionImpl::setGlobalUploadSpeedLimit(const int limit)
 {
-    // Unfortunately the value was saved as KB instead of B.
+    // Unfortunately the value was saved as kB instead of B.
     // But it is better to pass it around internally(+ webui) as Bytes.
     if (limit == globalUploadSpeedLimit())
         return;
@@ -3567,14 +3567,14 @@ void SessionImpl::setGlobalUploadSpeedLimit(const int limit)
 
 int SessionImpl::altGlobalDownloadSpeedLimit() const
 {
-    // Unfortunately the value was saved as KB instead of B.
+    // Unfortunately the value was saved as kB instead of B.
     // But it is better to pass it around internally(+ webui) as Bytes.
     return m_altGlobalDownloadSpeedLimit * 1000;
 }
 
 void SessionImpl::setAltGlobalDownloadSpeedLimit(const int limit)
 {
-    // Unfortunately the value was saved as KB instead of B.
+    // Unfortunately the value was saved as kB instead of B.
     // But it is better to pass it around internally(+ webui) as Bytes.
     if (limit == altGlobalDownloadSpeedLimit())
         return;
@@ -3592,14 +3592,14 @@ void SessionImpl::setAltGlobalDownloadSpeedLimit(const int limit)
 
 int SessionImpl::altGlobalUploadSpeedLimit() const
 {
-    // Unfortunately the value was saved as KB instead of B.
+    // Unfortunately the value was saved as kB instead of B.
     // But it is better to pass it around internally(+ webui) as Bytes.
     return m_altGlobalUploadSpeedLimit * 1000;
 }
 
 void SessionImpl::setAltGlobalUploadSpeedLimit(const int limit)
 {
-    // Unfortunately the value was saved as KB instead of B.
+    // Unfortunately the value was saved as kB instead of B.
     // But it is better to pass it around internally(+ webui) as Bytes.
     if (limit == altGlobalUploadSpeedLimit())
         return;

@@ -119,9 +119,9 @@ namespace
 
     const Path DEFAULT_PORTABLE_MODE_PROFILE_DIR {u"profile"_s};
 
-    const int MIN_FILELOG_SIZE = 1000; // 1KB
+    const int MIN_FILELOG_SIZE = 1000; // 1kB
     const int MAX_FILELOG_SIZE = 1000 * 1000 * 1000; // 1000MB
-    const int DEFAULT_FILELOG_SIZE = 65 * 1000; // 65KB
+    const int DEFAULT_FILELOG_SIZE = 65 * 1000; // 65kB
 
 #ifndef DISABLE_GUI
     const int PIXMAP_CACHE_SIZE = 64 * 1000 * 1000;  // 64MB
