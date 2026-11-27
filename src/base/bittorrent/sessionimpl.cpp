@@ -701,6 +701,20 @@ SessionImpl::SessionImpl(QObject *parent)
 
 SessionImpl::~SessionImpl()
 {
+    // Pausing the session announces event=stopped for each running torrent, at most
+    // maxConcurrentHTTPAnnounces() HTTP announces at a time, and the session is only
+    // destroyed once they are done. With tens of thousands of running torrents, that takes
+    // minutes, so only a tracker that would get upload or download that it doesn't have yet
+    // is announced to; others would mostly just take us off their lists of peers. Private
+    // torrents still announce to each tracker. Only the libtorrent fork
+    // (github.com/ludios/libtorrent) has this setting, so it is looked up by name.
+    if (const int setting = lt::setting_by_name("announce_stopped_without_transfer"); (setting >= 0))
+    {
+        lt::settings_pack settingsPack;
+        settingsPack.set_bool(setting, false);
+        m_nativeSession->apply_settings(std::move(settingsPack));
+    }
+
     m_nativeSession->pause();
 
     const auto timeout = (m_shutdownTimeout >= 0) ? (static_cast<qint64>(m_shutdownTimeout) * 1000) : -1;
@@ -2107,13 +2121,6 @@ lt::settings_pack SessionImpl::loadLTSettings() const
     settingsPack.set_int(lt::settings_pack::max_concurrent_http_announces, maxConcurrentHTTPAnnounces());
     // Stop tracker timeout
     settingsPack.set_int(lt::settings_pack::stop_tracker_timeout, stopTrackerTimeout());
-    // Don't announce event=stopped to a tracker that wouldn't get any upload or download that
-    // it doesn't have yet: that would only take us off its list of peers, and at most
-    // maxConcurrentHTTPAnnounces() HTTP announces are in flight at a time, so exiting with
-    // tens of thousands of running torrents waits minutes for them. Only the libtorrent fork
-    // (github.com/ludios/libtorrent) has this setting, so it is looked up by name.
-    if (const int setting = lt::setting_by_name("announce_stopped_without_transfer"); setting >= 0)
-        settingsPack.set_bool(setting, false);
     // * Max connections limit
     settingsPack.set_int(lt::settings_pack::connections_limit, maxConnections());
     // * Global max upload slots
