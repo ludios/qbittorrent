@@ -1759,46 +1759,53 @@ void TorrentImpl::forceRecheck()
 
 void TorrentImpl::recheckFileSizes()
 {
-    if (!hasMetadata() || isMoveInProgress())
+    // The torrent goes back to its saved resume data, which can be as old as the interval between saves.
+    // That loses nothing only while libtorrent hasn't accepted the files: while they are missing,
+    // or while they are being checked, which is also the state that a failed check leaves.
+    if (!hasMetadata() || isMoveInProgress() || (m_renameCount > 0)
+            || (!m_hasMissingFiles && (m_nativeStatus.state != lt::torrent_status::checking_files)))
+    {
         return;
+    }
 
-    // When resume data has pieces, libtorrent checks it without reading any file: the files of those pieces
-    // must exist, and if the resume data has every piece, no file may be smaller than the torrent says.
+    // When resume data has pieces, libtorrent checks it without reading any file: the wanted files of those
+    // pieces must exist, and if the resume data has every piece, none of them may be smaller than the torrent says.
     lt::add_torrent_params &p = m_ltAddTorrentParams;
 
     // If the resume data has fewer pieces than the torrent, libtorrent saved it during a check of the files,
     // and would go on to hash the files from where that check got to.
-    if ((p.have_pieces.size() < piecesCount()) || p.have_pieces.none_set())
+    if (p.have_pieces.size() < piecesCount())
     {
         if (!m_hasFinishedStatus)
         {
-            LogMsg(tr("Can't recheck only the file sizes of a torrent that has no saved pieces and hasn't finished downloading. Use \"Force recheck\" instead. Torrent: \"%1\"")
+            LogMsg(tr("Can't recheck only the file sizes of an unfinished torrent whose saved pieces don't cover the whole torrent. Use \"Force recheck\" instead. Torrent: \"%1\"")
                     .arg(name()), Log::WARNING);
             return;
         }
 
-        // Assume that the torrent has every piece of its wanted files. Pieces that only padding fills
-        // belong to no file, so they are set only when every file is wanted.
+        // Assume that the torrent has every piece of its wanted files, except the pieces that the check
+        // found to be bad or missing. Pieces that only padding fills belong to no file, so they are set
+        // only when every file is wanted.
         const bool wantsEveryFile = !m_filePriorities.contains(DownloadPriority::Ignored);
-        p.have_pieces = {piecesCount(), wantsEveryFile};
+        const auto checkedPieces = std::exchange(p.have_pieces, {piecesCount(), wantsEveryFile});
         if (!wantsEveryFile)
         {
             for (int i = 0; i < filesCount(); ++i)
             {
-                if (m_filePriorities[i] == DownloadPriority::Ignored)
+                if (m_filePriorities.at(i) == DownloadPriority::Ignored)
                     continue;
 
                 for (const int piece : m_torrentInfo.filePieces(i))
                     p.have_pieces.set_bit(lt::piece_index_t {piece});
             }
         }
+        for (const lt::piece_index_t piece : checkedPieces.range())
+        {
+            if (!checkedPieces[piece])
+                p.have_pieces.clear_bit(piece);
+        }
         p.unfinished_pieces.clear();
     }
-
-    // In seed mode, libtorrent would hash each piece when a peer first asks for it,
-    // and if one of those reads failed, forget every piece and hash all of the files.
-    p.flags &= ~lt::torrent_flags::seed_mode;
-    p.verified_pieces.clear();
 
     p.ti = std::const_pointer_cast<lt::torrent_info>(nativeTorrentInfo());
     m_hasMissingFiles = false;
