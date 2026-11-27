@@ -842,8 +842,7 @@ void Application::processParams(const QBtCommandLineParameters &params)
     AddTorrentOption addTorrentOption = AddTorrentOption::Default;
     if (params.skipDialog.has_value())
         addTorrentOption = params.skipDialog.value() ? AddTorrentOption::SkipDialog : AddTorrentOption::ShowDialog;
-    for (const QString &torrentSource : params.torrentSources)
-        m_addTorrentManager->addTorrent(torrentSource, params.addTorrentParams, addTorrentOption);
+    m_addTorrentManager->addTorrents(params.torrentSources, params.addTorrentParams, addTorrentOption);
 #else
     for (const QString &torrentSource : params.torrentSources)
         m_addTorrentManager->addTorrent(torrentSource, params.addTorrentParams);
@@ -1120,7 +1119,7 @@ void Application::recursiveTorrentDownload(const BitTorrent::TorrentID &torrentI
             BitTorrent::AddTorrentParams params;
             // Passing the save path along to the sub torrent file
             params.savePath = torrent->savePath();
-            addTorrentManager()->addTorrent(torrentFullpath.data(), params, AddTorrentOption::SkipDialog);
+            addTorrentManager()->addTorrents({torrentFullpath.data()}, params, AddTorrentOption::SkipDialog);
         }
     }
 }

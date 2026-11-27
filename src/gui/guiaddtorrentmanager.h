@@ -34,6 +34,7 @@
 #include "guiapplicationcomponent.h"
 
 #include <QHash>
+#include <QPointer>
 
 namespace BitTorrent
 {
@@ -44,6 +45,8 @@ namespace Net
 {
     struct DownloadResult;
 }
+
+class QMessageBox;
 
 class AddNewTorrentDialog;
 
@@ -63,13 +66,21 @@ public:
     GUIAddTorrentManager(IGUIApplication *app, BitTorrent::Session *session, QObject *parent = nullptr);
     ~GUIAddTorrentManager() override;
 
-    bool addTorrent(const QString &source, const BitTorrent::AddTorrentParams &params = {}, AddTorrentOption option = AddTorrentOption::Default);
+    // Adds all `sources`, or none of them if that would open too many "Add new torrent" dialogs
+    void addTorrents(const QStringList &sources, const BitTorrent::AddTorrentParams &params = {}, AddTorrentOption option = AddTorrentOption::Default);
 
 private:
+    // Without a dialog. Private, so that every GUI caller goes through addTorrents()
+    using AddTorrentManager::addTorrent;
+
+    void addTorrentWithDialog(const QString &source, const BitTorrent::AddTorrentParams &params);
+    void refuseTorrents(const QStringList &sources);
     void onDownloadFinished(const Net::DownloadResult &result);
     void onMetadataDownloaded(const BitTorrent::TorrentInfo &metadata);
     bool processTorrent(const QString &source, const BitTorrent::TorrentDescriptor &torrentDescr, const BitTorrent::AddTorrentParams &params);
 
     QHash<QString, BitTorrent::AddTorrentParams> m_downloadedTorrents;
     QHash<BitTorrent::InfoHash, AddNewTorrentDialog *> m_dialogs;
+    QPointer<QMessageBox> m_refusedTorrentsMessageBox;
+    qsizetype m_refusedTorrentsCount = 0;
 };

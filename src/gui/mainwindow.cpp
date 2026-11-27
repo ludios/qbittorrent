@@ -1137,15 +1137,16 @@ void MainWindow::keyPressEvent(QKeyEvent *event)
         const QMimeData *mimeData = QGuiApplication::clipboard()->mimeData();
         if (mimeData->hasText())
         {
+            QStringList torrentLinks;
             const QStringList lines = mimeData->text().split(u'\n', Qt::SkipEmptyParts);
             for (QString line : lines)
             {
                 line = line.trimmed();
-                if (!Utils::Misc::isTorrentLink(line))
-                    continue;
-
-                app()->addTorrentManager()->addTorrent(line);
+                if (Utils::Misc::isTorrentLink(line))
+                    torrentLinks.append(line);
             }
+
+            app()->addTorrentManager()->addTorrents(torrentLinks);
 
             return;
         }
@@ -1305,8 +1306,7 @@ void MainWindow::on_actionOpen_triggered()
     if (pathsList.isEmpty())
         return;
 
-    for (const QString &file : pathsList)
-        app()->addTorrentManager()->addTorrent(file);
+    app()->addTorrentManager()->addTorrents(pathsList);
 
     // Save last dir to remember it
     const Path topDir {pathsList.at(0)};
@@ -1487,8 +1487,7 @@ void MainWindow::reloadTorrentStats(const QList<BitTorrent::Torrent *> &torrents
 
 void MainWindow::downloadFromURLList(const QStringList &urlList)
 {
-    for (const QString &url : urlList)
-        app()->addTorrentManager()->addTorrent(url);
+    app()->addTorrentManager()->addTorrents(urlList);
 }
 
 void MainWindow::populateDesktopIntegrationMenu()

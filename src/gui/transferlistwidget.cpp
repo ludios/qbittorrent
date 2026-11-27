@@ -1454,8 +1454,7 @@ void TransferListWidget::dropEvent(QDropEvent *event)
     // Download torrents
     if (!torrentFiles.isEmpty())
     {
-        for (const QString &file : asConst(torrentFiles))
-            app()->addTorrentManager()->addTorrent(file);
+        app()->addTorrentManager()->addTorrents(torrentFiles);
 
         return;
     }

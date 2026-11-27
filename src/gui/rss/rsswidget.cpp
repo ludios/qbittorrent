@@ -430,6 +430,7 @@ void RSSWidget::downloadSelectedTorrents()
 {
     qsizetype badURLCount = 0;
     QString articleTitle;
+    QStringList torrentURLs;
     for (QListWidgetItem *item : asConst(m_ui->articleListWidget->selectedItems()))
     {
         auto *article = item->data(Qt::UserRole).value<RSS::Article *>();
@@ -452,8 +453,10 @@ void RSSWidget::downloadSelectedTorrents()
             continue;
         }
 
-        app()->addTorrentManager()->addTorrent(torrentURL);
+        torrentURLs.append(torrentURL);
     }
+
+    app()->addTorrentManager()->addTorrents(torrentURLs);
 
     if (badURLCount > 0)
     {

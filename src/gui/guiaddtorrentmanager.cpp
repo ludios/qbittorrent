@@ -29,10 +29,12 @@
 
 #include "guiaddtorrentmanager.h"
 
+#include <QMessageBox>
 #include <QScreen>
 
 #include "base/bittorrent/session.h"
 #include "base/bittorrent/torrentdescriptor.h"
+#include "base/logger.h"
 #include "base/net/downloadmanager.h"
 #include "base/preferences.h"
 #include "base/torrentfileguard.h"
@@ -43,6 +45,8 @@
 
 namespace
 {
+    const int MAX_ADD_NEW_TORRENT_DIALOGS = 20;
+
     void adjustDialogGeometry(QWidget *dialog, const QWidget *parentWindow)
     {
         // It is preferable to place the dialog in the center of the parent window.
@@ -93,25 +97,40 @@ GUIAddTorrentManager::~GUIAddTorrentManager()
     }
 }
 
-bool GUIAddTorrentManager::addTorrent(const QString &source, const BitTorrent::AddTorrentParams &params, const AddTorrentOption option)
+void GUIAddTorrentManager::addTorrents(const QStringList &sources, const BitTorrent::AddTorrentParams &params, const AddTorrentOption option)
+{
+    if ((option == AddTorrentOption::SkipDialog)
+            || ((option == AddTorrentOption::Default) && !Preferences::instance()->isAddNewTorrentDialogEnabled()))
+    {
+        for (const QString &source : sources)
+            addTorrent(source, params);
+        return;
+    }
+
+    // Each torrent that is being downloaded from a URL gets a dialog once it is downloaded
+    if ((m_dialogs.size() + m_downloadedTorrents.size() + sources.size()) > MAX_ADD_NEW_TORRENT_DIALOGS)
+    {
+        refuseTorrents(sources);
+        return;
+    }
+
+    for (const QString &source : sources)
+        addTorrentWithDialog(source, params);
+}
+
+void GUIAddTorrentManager::addTorrentWithDialog(const QString &source, const BitTorrent::AddTorrentParams &params)
 {
     // `source`: .torrent file path,  magnet URI or URL
 
     if (source.isEmpty())
-        return false;
+        return;
 
     const auto *pref = Preferences::instance();
-
-    if ((option == AddTorrentOption::SkipDialog)
-            || ((option == AddTorrentOption::Default) && !pref->isAddNewTorrentDialogEnabled()))
-    {
-        return AddTorrentManager::addTorrent(source, params);
-    }
 
     if (Net::DownloadManager::hasSupportedScheme(source))
     {
         if (m_downloadedTorrents.contains(source))
-            return true;
+            return;
 
         LogMsg(tr("Downloading torrent... Source: \"%1\"").arg(source));
         // Launch downloader
@@ -119,17 +138,18 @@ bool GUIAddTorrentManager::addTorrent(const QString &source, const BitTorrent::A
                 , pref->useProxyForGeneralPurposes(), this, &GUIAddTorrentManager::onDownloadFinished);
         m_downloadedTorrents[source] = params;
 
-        return true;
+        return;
     }
 
     if (const auto parseResult = BitTorrent::TorrentDescriptor::parse(source))
     {
-        return processTorrent(source, parseResult.value(), params);
+        processTorrent(source, parseResult.value(), params);
+        return;
     }
     else if (source.startsWith(u"magnet:", Qt::CaseInsensitive))
     {
         handleAddTorrentFailed(source, parseResult.error());
-        return false;
+        return;
     }
 
     const Path decodedPath {source.startsWith(u"file://", Qt::CaseInsensitive)
@@ -137,19 +157,43 @@ bool GUIAddTorrentManager::addTorrent(const QString &source, const BitTorrent::A
     auto torrentFileGuard = std::make_shared<TorrentFileGuard>(decodedPath);
     if (const auto loadResult = BitTorrent::TorrentDescriptor::loadFromFile(decodedPath))
     {
-        const BitTorrent::TorrentDescriptor &torrentDescriptor = loadResult.value();
-        const bool isProcessing = processTorrent(source, torrentDescriptor, params);
-        if (isProcessing)
+        if (processTorrent(source, loadResult.value(), params))
             setTorrentFileGuard(source, torrentFileGuard);
-        return isProcessing;
     }
     else
     {
         handleAddTorrentFailed(decodedPath.toString(), loadResult.error());
-        return false;
+    }
+}
+
+void GUIAddTorrentManager::refuseTorrents(const QStringList &sources)
+{
+    for (const QString &source : sources)
+    {
+        LogMsg(tr("Didn't add torrent, because too many \"Add new torrent\" dialogs would be open. Source: \"%1\"")
+                .arg(source), Log::WARNING);
     }
 
-    return false;
+    // One message box says how many torrents were refused since it was opened,
+    // because the torrents may come one by one (e.g. each from its own command line)
+    m_refusedTorrentsCount += sources.size();
+    const QString text = tr("qBittorrent opens at most %1 \"Add new torrent\" dialogs at a time."
+            " Torrents that were not added because of that: %2. The execution log lists them.")
+            .arg(MAX_ADD_NEW_TORRENT_DIALOGS).arg(m_refusedTorrentsCount);
+    if (m_refusedTorrentsMessageBox)
+    {
+        m_refusedTorrentsMessageBox->setText(text);
+        return;
+    }
+
+    m_refusedTorrentsMessageBox = new QMessageBox(QMessageBox::Warning, tr("Torrents not added"), text
+            , QMessageBox::Ok, app()->mainWindow());
+    m_refusedTorrentsMessageBox->setAttribute(Qt::WA_DeleteOnClose);
+    connect(m_refusedTorrentsMessageBox, &QDialog::finished, this, [this]
+    {
+        m_refusedTorrentsCount = 0;
+    });
+    m_refusedTorrentsMessageBox->show();
 }
 
 void GUIAddTorrentManager::onDownloadFinished(const Net::DownloadResult &result)
