@@ -2635,11 +2635,12 @@ void SessionImpl::topTorrentsQueuePos(const QList<TorrentID> &ids)
 
 void SessionImpl::topTorrentsQueuePosInOrder(const QList<TorrentID> &ids)
 {
-    // Top torrents queue position (starting with the last one, so that the first one ends up at the top)
+    // Top torrents queue position (starting with the last one, so that the first one ends up at the top).
+    // libtorrent leaves finished torrents out of the queue itself, which a check of the cached queue
+    // position could get wrong for a torrent that has just become unfinished
     for (const TorrentID &id : std::views::reverse(ids))
     {
-        const TorrentImpl *torrent = m_torrents.value(id);
-        if (torrent && (torrent->queuePosition() >= 0))
+        if (const TorrentImpl *torrent = m_torrents.value(id))
             torrentQueuePositionTop(torrent->nativeHandle());
     }
 
