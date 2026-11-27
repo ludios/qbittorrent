@@ -162,9 +162,7 @@ void GUIAddTorrentManager::addTorrentWithDialog(const QString &source, const Bit
             ? QUrl::fromEncoded(source.toLocal8Bit()).toLocalFile() : source};
     if (const auto loadResult = BitTorrent::TorrentDescriptor::loadFromFile(decodedPath))
     {
-        auto torrentFileGuard = std::make_shared<TorrentFileGuard>(decodedPath);
-        if (processTorrent(source, loadResult.value(), params))
-            setTorrentFileGuard(source, torrentFileGuard);
+        processTorrent(source, loadResult.value(), params, decodedPath);
     }
     else
     {
@@ -243,14 +241,16 @@ void GUIAddTorrentManager::onMetadataDownloaded(const BitTorrent::TorrentInfo &m
     }
 }
 
-bool GUIAddTorrentManager::processTorrent(const QString &source
-        , const BitTorrent::TorrentDescriptor &torrentDescr, const BitTorrent::AddTorrentParams &params)
+void GUIAddTorrentManager::processTorrent(const QString &source, const BitTorrent::TorrentDescriptor &torrentDescr
+        , const BitTorrent::AddTorrentParams &params, const Path &torrentFilePath)
 {
     const bool hasMetadata = torrentDescr.info().has_value();
     const BitTorrent::InfoHash infoHash = torrentDescr.infoHash();
 
     if (AddNewTorrentDialog *dialog = m_dialogs.value(infoHash))
     {
+        // The torrent file is left alone: the dialog releases only the guard of its own source, so a guard
+        // for this file would delete it however the dialog is closed (or at once, if it's the same source)
         if (hasMetadata)
             dialog->updateMetadata(*torrentDescr.info());
 
@@ -258,12 +258,15 @@ bool GUIAddTorrentManager::processTorrent(const QString &source
         dialog->show();
         dialog->activateWindow();
         dialog->raise();
-        return true;
+        return;
     }
 
     // Prevent showing the dialog if download is already present
     if (BitTorrent::Torrent *torrent = btSession()->findTorrent(infoHash))
     {
+        // Deletes the torrent file on return, if set to delete the files of torrents that aren't added
+        const TorrentFileGuard torrentFileGuard {torrentFilePath};
+
         if (Preferences::instance()->confirmMergeTrackers())
         {
             if (hasMetadata)
@@ -299,7 +302,7 @@ bool GUIAddTorrentManager::processTorrent(const QString &source
             handleDuplicateTorrent(source, torrentDescr, torrent);
         }
 
-        return false;
+        return;
     }
 
     if (!hasMetadata)
@@ -321,6 +324,8 @@ bool GUIAddTorrentManager::processTorrent(const QString &source
 
     dlg->setAttribute(Qt::WA_DeleteOnClose);
     m_dialogs[infoHash] = dlg;
+    if (!torrentFilePath.isEmpty())
+        setTorrentFileGuard(source, std::make_shared<TorrentFileGuard>(torrentFilePath));
     connect(dlg, &AddNewTorrentDialog::torrentAccepted, this
             , [this, source, dlg](const BitTorrent::TorrentDescriptor &torrentDescr, const BitTorrent::AddTorrentParams &addTorrentParams)
     {
@@ -343,6 +348,4 @@ bool GUIAddTorrentManager::processTorrent(const QString &source
 
     adjustDialogGeometry(dlg, app()->mainWindow());
     dlg->show();
-
-    return true;
 }

@@ -31,6 +31,7 @@
 
 #include "base/addtorrentmanager.h"
 #include "base/bittorrent/infohash.h"
+#include "base/path.h"
 #include "guiapplicationcomponent.h"
 
 #include <QHash>
@@ -77,7 +78,8 @@ private:
     void refuseTorrents(const QStringList &sources);
     void onDownloadFinished(const Net::DownloadResult &result);
     void onMetadataDownloaded(const BitTorrent::TorrentInfo &metadata);
-    bool processTorrent(const QString &source, const BitTorrent::TorrentDescriptor &torrentDescr, const BitTorrent::AddTorrentParams &params);
+    void processTorrent(const QString &source, const BitTorrent::TorrentDescriptor &torrentDescr
+            , const BitTorrent::AddTorrentParams &params, const Path &torrentFilePath = {});
 
     QHash<QString, BitTorrent::AddTorrentParams> m_downloadedTorrents;
     QHash<BitTorrent::InfoHash, AddNewTorrentDialog *> m_dialogs;
