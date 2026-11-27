@@ -344,7 +344,9 @@ void GUIAddTorrentManager::processTorrent(const QString &source, const BitTorren
                 torrentFileGuard->setAutoRemove(false);
         }
 
-        addTorrentToSession(source, torrentDescr, addTorrentParams);
+        // The guard is released when the session has added the torrent (or failed to), or now if it refuses it
+        if (!addTorrentToSession(source, torrentDescr, addTorrentParams))
+            releaseTorrentFileGuard(source);
     });
     connect(dlg, &AddNewTorrentDialog::torrentRejected, this, [this, source, dlg]
     {
