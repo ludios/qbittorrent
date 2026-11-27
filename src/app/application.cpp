@@ -69,6 +69,7 @@
 #include "base/bittorrent/infohash.h"
 #include "base/bittorrent/session.h"
 #include "base/bittorrent/torrent.h"
+#include "base/bittorrent/torrentdescriptor.h"
 #include "base/exceptions.h"
 #include "base/global.h"
 #include "base/logger.h"
@@ -1116,10 +1117,19 @@ void Application::recursiveTorrentDownload(const BitTorrent::TorrentID &torrentI
             LogMsg(tr("Recursive download .torrent file within torrent. Source torrent: \"%1\". File: \"%2\"")
                     .arg(torrent->name(), torrentFullpath.toString()));
 
+            // Not added through AddTorrentManager, which may delete the file, though it is part of `torrent`
+            const auto loadResult = BitTorrent::TorrentDescriptor::loadFromFile(torrentFullpath);
+            if (!loadResult)
+            {
+                LogMsg(tr("Failed to load .torrent file within torrent. Source torrent: \"%1\". File: \"%2\". Error: \"%3\"")
+                        .arg(torrent->name(), torrentFullpath.toString(), loadResult.error()), Log::WARNING);
+                continue;
+            }
+
             BitTorrent::AddTorrentParams params;
             // Passing the save path along to the sub torrent file
             params.savePath = torrent->savePath();
-            addTorrentManager()->addTorrents({torrentFullpath.data()}, params, AddTorrentOption::SkipDialog);
+            BitTorrent::Session::instance()->addTorrent(loadResult.value(), params);
         }
     }
 }
