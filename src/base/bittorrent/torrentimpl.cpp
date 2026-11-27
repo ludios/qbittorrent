@@ -1757,6 +1757,58 @@ void TorrentImpl::forceRecheck()
     }
 }
 
+void TorrentImpl::recheckFileSizes()
+{
+    if (!hasMetadata() || isMoveInProgress())
+        return;
+
+    // When resume data has pieces, libtorrent checks it without reading any file: the files of those pieces
+    // must exist, and if the resume data has every piece, no file may be smaller than the torrent says.
+    lt::add_torrent_params &p = m_ltAddTorrentParams;
+
+    // If the resume data has fewer pieces than the torrent, libtorrent saved it during a check of the files,
+    // and would go on to hash the files from where that check got to.
+    if ((p.have_pieces.size() < piecesCount()) || p.have_pieces.none_set())
+    {
+        if (!m_hasFinishedStatus)
+        {
+            LogMsg(tr("Can't recheck only the file sizes of a torrent that has no saved pieces and hasn't finished downloading. Use \"Force recheck\" instead. Torrent: \"%1\"")
+                    .arg(name()), Log::WARNING);
+            return;
+        }
+
+        // Assume that the torrent has every piece of its wanted files. Pieces that only padding fills
+        // belong to no file, so they are set only when every file is wanted.
+        const bool wantsEveryFile = !m_filePriorities.contains(DownloadPriority::Ignored);
+        p.have_pieces = {piecesCount(), wantsEveryFile};
+        if (!wantsEveryFile)
+        {
+            for (int i = 0; i < filesCount(); ++i)
+            {
+                if (m_filePriorities[i] == DownloadPriority::Ignored)
+                    continue;
+
+                for (const int piece : m_torrentInfo.filePieces(i))
+                    p.have_pieces.set_bit(lt::piece_index_t {piece});
+            }
+        }
+        p.unfinished_pieces.clear();
+    }
+
+    // In seed mode, libtorrent would hash each piece when a peer first asks for it,
+    // and if one of those reads failed, forget every piece and hash all of the files.
+    p.flags &= ~lt::torrent_flags::seed_mode;
+    p.verified_pieces.clear();
+
+    p.ti = std::const_pointer_cast<lt::torrent_info>(nativeTorrentInfo());
+    m_hasMissingFiles = false;
+    reload();
+
+    // libtorrent doesn't count a torrent that it has just loaded from resume data as modified,
+    // so nothing else would save these pieces, and the saved resume data would keep the old ones
+    deferredRequestResumeData();
+}
+
 void TorrentImpl::setSequentialDownload(const bool enable)
 {
     if (enable)
