@@ -167,16 +167,15 @@ const initializeWindows = () => {
         localPreferences.set(`window_${windowName}_height`, size.y);
     };
 
+    // A saved size may come from a larger screen, so it is limited as the default is
     loadWindowWidth = (windowId, defaultValue, limitToViewportWidth = true) => {
-        if (limitToViewportWidth)
-            defaultValue = window.qBittorrent.Dialog.limitWidthToViewport(defaultValue);
-        return localPreferences.get(`window_${windowId}_width`, defaultValue);
+        const width = Number(localPreferences.get(`window_${windowId}_width`, defaultValue));
+        return limitToViewportWidth ? window.qBittorrent.Dialog.limitWidthToViewport(width) : width;
     };
 
     loadWindowHeight = (windowId, defaultValue, limitToViewportHeight = true) => {
-        if (limitToViewportHeight)
-            defaultValue = window.qBittorrent.Dialog.limitHeightToViewport(defaultValue);
-        return localPreferences.get(`window_${windowId}_height`, defaultValue);
+        const height = Number(localPreferences.get(`window_${windowId}_height`, defaultValue));
+        return limitToViewportHeight ? window.qBittorrent.Dialog.limitHeightToViewport(height) : height;
     };
 
     const addClickEvent = (el, fn) => {
