@@ -87,9 +87,10 @@ GUIAddTorrentManager::GUIAddTorrentManager(IGUIApplication *app, BitTorrent::Ses
 
 GUIAddTorrentManager::~GUIAddTorrentManager()
 {
-    for (AddNewTorrentDialog *dialog : asConst(m_dialogs))
+    // Rejecting a dialog releases the guard of its torrent file and removes the dialog from `m_dialogs`
+    const QList<AddNewTorrentDialog *> dialogs = m_dialogs.values();
+    for (AddNewTorrentDialog *dialog : dialogs)
     {
-        dialog->disconnect(this);
         dialog->reject();
         // `dialog` should be deleted here in order to avoid accessing
         // already deleted core components when deleting later
@@ -345,9 +346,11 @@ void GUIAddTorrentManager::processTorrent(const QString &source, const BitTorren
 
         addTorrentToSession(source, torrentDescr, addTorrentParams);
     });
-    connect(dlg, &AddNewTorrentDialog::torrentRejected, this, [this, source]
+    connect(dlg, &AddNewTorrentDialog::torrentRejected, this, [this, source, dlg]
     {
-        releaseTorrentFileGuard(source);
+        auto torrentFileGuard = releaseTorrentFileGuard(source);
+        if (torrentFileGuard && dlg->isDoNotDeleteTorrentChecked())
+            torrentFileGuard->setAutoRemove(false);
     });
     connect(dlg, &QDialog::finished, this, [this, infoHash]
     {
