@@ -2107,6 +2107,13 @@ lt::settings_pack SessionImpl::loadLTSettings() const
     settingsPack.set_int(lt::settings_pack::max_concurrent_http_announces, maxConcurrentHTTPAnnounces());
     // Stop tracker timeout
     settingsPack.set_int(lt::settings_pack::stop_tracker_timeout, stopTrackerTimeout());
+    // Don't announce event=stopped to a tracker that wouldn't get any upload or download that
+    // it doesn't have yet: that would only take us off its list of peers, and at most
+    // maxConcurrentHTTPAnnounces() HTTP announces are in flight at a time, so exiting with
+    // tens of thousands of running torrents waits minutes for them. Only the libtorrent fork
+    // (github.com/ludios/libtorrent) has this setting, so it is looked up by name.
+    if (const int setting = lt::setting_by_name("announce_stopped_without_transfer"); setting >= 0)
+        settingsPack.set_bool(setting, false);
     // * Max connections limit
     settingsPack.set_int(lt::settings_pack::connections_limit, maxConnections());
     // * Global max upload slots
