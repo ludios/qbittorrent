@@ -250,8 +250,8 @@ void GUIAddTorrentManager::processTorrent(const QString &source, const BitTorren
 
     if (AddNewTorrentDialog *dialog = m_dialogs.value(infoHash))
     {
-        // The torrent file is left alone: the dialog releases only the guard of its own source, so a guard
-        // for this file would delete it however the dialog is closed (or at once, if it's the same source)
+        // The torrent file is left alone, since the dialog decides only about the file of its own source
+        // (and a second guard of that source would replace the dialog's guard, which may delete the file then)
         if (hasMetadata)
             dialog->updateMetadata(*torrentDescr.info());
 
