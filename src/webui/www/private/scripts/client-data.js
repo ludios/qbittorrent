@@ -99,18 +99,16 @@ window.qBittorrent.ClientData ??= (() => {
         }
 
         /**
-         * Puts the data in the cache right away, and stores on the server the values that the cache didn't have.
-         * (Sending a value that the cache already had could only overwrite what another browser stored since.)
-         * The values of all the calls that are made before a write starts are sent in that one write,
+         * Puts the data in the cache right away, and stores it on the server.
+         * The data of all the calls that are made before a write starts is sent in that one write,
          * and a write starts only after the previous one has settled,
          * so that the server gets the values in the order that they were set.
          * @param {Record<string, any>} data
-         * @returns {Promise<void>} settles when the write of the values has settled
+         * @returns {Promise<void>} settles when the write of the data has settled
          */
         set(data) {
-            const changedEntries = Object.entries(data).filter(([key, value]) => (this.#cache.get(key) ?? null) !== value);
-            if (changedEntries.length === 0)
-                return Promise.resolve();
+            for (const [key, value] of Object.entries(data))
+                this.#cache.set(key, value);
 
             if (this.#unsentData === null) {
                 this.#unsentData = {};
@@ -122,10 +120,7 @@ window.qBittorrent.ClientData ??= (() => {
                         return this.#set(unsentData);
                     });
             }
-            for (const [key, value] of changedEntries) {
-                this.#cache.set(key, value);
-                this.#unsentData[key] = value;
-            }
+            Object.assign(this.#unsentData, data);
             return this.#lastWrite;
         }
     }

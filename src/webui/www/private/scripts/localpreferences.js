@@ -46,16 +46,24 @@ window.qBittorrent.LocalPreferences ??= (() => {
             return this.#clientData.get(key) ?? defaultValue;
         }
 
+        // Rendering sets many preferences to the values that they already have (such as each category's collapsed state).
+        // Sending such a value could only overwrite what another browser stored since, so it isn't sent.
+
         set(key, value) {
-            this.#clientData.set({
-                [key]: String(value)
-            }).catch(console.error);
+            value = String(value);
+            if (this.#clientData.get(key) !== value) {
+                this.#clientData.set({
+                    [key]: value
+                }).catch(console.error);
+            }
         }
 
         remove(key) {
-            this.#clientData.set({
-                [key]: null
-            }).catch(console.error);
+            if ((this.#clientData.get(key) ?? null) !== null) {
+                this.#clientData.set({
+                    [key]: null
+                }).catch(console.error);
+            }
         }
     }
 
