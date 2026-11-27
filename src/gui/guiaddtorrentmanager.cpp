@@ -264,8 +264,8 @@ void GUIAddTorrentManager::processTorrent(const QString &source, const BitTorren
     // Prevent showing the dialog if download is already present
     if (BitTorrent::Torrent *torrent = btSession()->findTorrent(infoHash))
     {
-        // Deletes the torrent file on return, if set to delete the files of torrents that aren't added
-        const TorrentFileGuard torrentFileGuard {torrentFilePath};
+        // Deletes a torrent file on return, if set to delete the files of torrents that aren't added
+        TorrentFileGuard torrentFileGuard {torrentFilePath};
 
         if (Preferences::instance()->confirmMergeTrackers())
         {
@@ -303,6 +303,11 @@ void GUIAddTorrentManager::processTorrent(const QString &source, const BitTorren
         {
             handleDuplicateTorrent(source, torrentDescr, torrent);
         }
+
+        // A message box runs an event loop, in which the torrent may have been removed. Then the file is kept,
+        // as the user may still want to add it (and may have opened it again in a dialog already).
+        if (!btSession()->findTorrent(infoHash))
+            torrentFileGuard.setAutoRemove(false);
 
         return;
     }
