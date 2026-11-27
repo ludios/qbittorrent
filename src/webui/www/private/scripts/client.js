@@ -61,31 +61,7 @@ window.qBittorrent.Client ??= (() => {
     let clientDataPromise;
     const setup = () => {
         // fetch various data and store it in memory
-        clientDataPromise = window.qBittorrent.ClientData.fetch([
-            "add_new_torrent_dialog_enabled",
-            "add_torrent_default_category",
-            "add_torrent_separate_dialog_per_torrent",
-            "color_scheme",
-            "date_format",
-            "dblclick_complete",
-            "dblclick_download",
-            "dblclick_filter",
-            "display_density",
-            "full_url_tracker_column",
-            "hide_zero_status_filters",
-            "qbt_selected_log_levels",
-            "search_in_filter",
-            "show_filters_sidebar",
-            "show_log_viewer",
-            "show_rss_reader",
-            "show_search_engine",
-            "show_status_bar",
-            "show_top_toolbar",
-            "speed_in_browser_title_bar",
-            "torrent_creator",
-            "use_alt_row_colors",
-            "use_virtual_list",
-        ]);
+        clientDataPromise = window.qBittorrent.ClientData.load();
 
         cacheAllSettled = Promise.allSettled([
             window.qBittorrent.Cache.buildInfo.init(),
@@ -365,14 +341,14 @@ let displayFullURLTrackerColumn = false;
 const CATEGORIES_ALL = "b4af0e4c-e76d-4bac-a392-46cbc18d9655";
 const CATEGORIES_UNCATEGORIZED = "e24bd469-ea22-404c-8e2e-a17c82f37ea0";
 
-let selectedCategory = localPreferences.get("selected_category", CATEGORIES_ALL);
+let selectedCategory;
 let setCategoryFilter = () => {};
 
 /* Tags filter */
 const TAGS_ALL = "b4af0e4c-e76d-4bac-a392-46cbc18d9655";
 const TAGS_UNTAGGED = "e24bd469-ea22-404c-8e2e-a17c82f37ea0";
 
-let selectedTag = localPreferences.get("selected_tag", TAGS_ALL);
+let selectedTag;
 let setTagFilter = () => {};
 
 /* Trackers filter */
@@ -387,24 +363,25 @@ const trackerMap = new Map();
 
 const clientData = window.qBittorrent.ClientData;
 
-let selectedTracker = localPreferences.get("selected_tracker", TRACKERS_ALL);
+let selectedTracker;
 let setTrackerFilter = () => {};
 
 /* All filters */
-let selectedStatus = localPreferences.get("selected_filter", "all");
+let selectedStatus;
 let setStatusFilter = () => {};
 let toggleFilterDisplay = () => {};
 
 window.addEventListener("DOMContentLoaded", async (event) => {
-    // execute this first
-    window.qBittorrent.LocalPreferences.upgrade();
-
     await window.qBittorrent.Client.initializeClientData();
     window.qBittorrent.ColorScheme.update();
     document.documentElement.classList.toggle("compact", clientData.get("display_density") === "compact");
 
     useAutoHideZeroStatusFilters = clientData.get("hide_zero_status_filters") === true;
     displayFullURLTrackerColumn = clientData.get("full_url_tracker_column") === true;
+    selectedCategory = localPreferences.get("selected_category", CATEGORIES_ALL);
+    selectedTag = localPreferences.get("selected_tag", TAGS_ALL);
+    selectedTracker = localPreferences.get("selected_tracker", TRACKERS_ALL);
+    selectedStatus = localPreferences.get("selected_filter", "all");
 
     let isSearchPanelLoaded = false;
     let isLogPanelLoaded = false;

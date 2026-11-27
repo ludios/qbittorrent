@@ -43,33 +43,20 @@ window.qBittorrent.ClientData ??= (() => {
 
         #keyPrefix = "qbt_";
 
-        #addKeyPrefix(data) {
-            return Object.fromEntries(Object.entries(data).map(([key, value]) => ([`${this.#keyPrefix}${key}`, value])));
-        }
-
-        #removeKeyPrefix(data) {
-            return Object.fromEntries(Object.entries(data).map(([key, value]) => ([key.substring(this.#keyPrefix.length), value])));
-        }
+        /**
+         * The data of the write that hasn't been sent yet, or null when there is no such write
+         * @type Record<string, any> | null
+         */
+        #unsentData = null;
 
         /**
-         * @param {string[]} keys
-         * @returns {Record<string, any>}
+         * The last write that was queued
+         * @type Promise<void>
          */
-        async #fetch(keys) {
-            keys = keys.map(key => `${this.#keyPrefix}${key}`);
-            return await fetch("api/v2/clientdata/load", {
-                    method: "POST",
-                    body: new URLSearchParams({
-                        keys: JSON.stringify(keys)
-                    })
-                })
-                .then(async (response) => {
-                    if (!response.ok)
-                        return;
+        #lastWrite = Promise.resolve();
 
-                    const data = await response.json();
-                    return this.#removeKeyPrefix(data);
-                });
+        #addKeyPrefix(data) {
+            return Object.fromEntries(Object.entries(data).map(([key, value]) => ([`${this.#keyPrefix}${key}`, value])));
         }
 
         /**
@@ -97,27 +84,49 @@ window.qBittorrent.ClientData ??= (() => {
             return this.#cache.get(key);
         }
 
-        /**
-         * @param {string[]} keys
-         */
-        async fetch(keys = []) {
-            const keysToFetch = keys.filter((key) => !this.#cache.has(key));
-            if (keysToFetch.length > 0) {
-                const fetchedData = await this.#fetch(keysToFetch);
-                for (const [key, value] of Object.entries(fetchedData))
-                    this.#cache.set(key, value);
+        async load() {
+            const response = await fetch("api/v2/clientdata/load", {
+                method: "GET",
+                cache: "no-store"
+            });
+            if (!response.ok)
+                throw new Error("Failed to load client data");
+
+            for (const [key, value] of Object.entries(await response.json())) {
+                if (key.startsWith(this.#keyPrefix))
+                    this.#cache.set(key.substring(this.#keyPrefix.length), value);
             }
         }
 
         /**
+         * Puts the data in the cache right away, and stores on the server the values that the cache didn't have.
+         * (Sending a value that the cache already had could only overwrite what another browser stored since.)
+         * The values of all the calls that are made before a write starts are sent in that one write,
+         * and a write starts only after the previous one has settled,
+         * so that the server gets the values in the order that they were set.
          * @param {Record<string, any>} data
+         * @returns {Promise<void>} settles when the write of the values has settled
          */
-        async set(data) {
-            await this.#set(data);
+        set(data) {
+            const changedEntries = Object.entries(data).filter(([key, value]) => (this.#cache.get(key) ?? null) !== value);
+            if (changedEntries.length === 0)
+                return Promise.resolve();
 
-            // update cache
-            for (const [key, value] of Object.entries(data))
+            if (this.#unsentData === null) {
+                this.#unsentData = {};
+                this.#lastWrite = this.#lastWrite
+                    .catch(() => {})
+                    .then(() => {
+                        const unsentData = this.#unsentData;
+                        this.#unsentData = null;
+                        return this.#set(unsentData);
+                    });
+            }
+            for (const [key, value] of changedEntries) {
                 this.#cache.set(key, value);
+                this.#unsentData[key] = value;
+            }
+            return this.#lastWrite;
         }
     }
 

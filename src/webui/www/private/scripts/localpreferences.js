@@ -33,75 +33,31 @@ window.qBittorrent ??= {};
 window.qBittorrent.LocalPreferences ??= (() => {
     const exports = () => {
         return {
-            LocalPreferences: LocalPreferences,
-            upgrade: upgrade
+            LocalPreferences: LocalPreferences
         };
     };
 
+    // The WebUI's preferences that have string values, as they had when localStorage kept them.
+    // They are kept on the server through ClientData, so that every browser gets the same ones.
     class LocalPreferences {
-        get(key, defaultValue) {
-            const value = localStorage.getItem(key);
-            return ((value === null) && (defaultValue !== undefined))
-                ? defaultValue
-                : value;
+        #clientData = window.qBittorrent.ClientData ?? window.parent.qBittorrent.ClientData;
+
+        get(key, defaultValue = null) {
+            return this.#clientData.get(key) ?? defaultValue;
         }
 
         set(key, value) {
-            try {
-                localStorage.setItem(key, value);
-            }
-            catch (err) {
-                console.error(err);
-            }
-        }
-
-        size() {
-            return localStorage.length;
+            this.#clientData.set({
+                [key]: String(value)
+            }).catch(console.error);
         }
 
         remove(key) {
-            try {
-                localStorage.removeItem(key);
-            }
-            catch (err) {
-                console.error(err);
-            }
+            this.#clientData.set({
+                [key]: null
+            }).catch(console.error);
         }
     }
-
-    const localPreferences = new LocalPreferences();
-
-    const upgrade = () => {
-        const MIGRATION_VERSION = 1;
-        const MIGRATION_VERSION_KEY = "MigrationVersion";
-
-        // clean start
-        if (localPreferences.size() === 0) {
-            localPreferences.set(MIGRATION_VERSION_KEY, MIGRATION_VERSION);
-            return;
-        }
-
-        // already in use
-        const version = Number(localPreferences.get(MIGRATION_VERSION_KEY)); // `0` on first initialization
-        if (version !== MIGRATION_VERSION) {
-            if (version < 1)
-                resetSideFilters();
-
-            localPreferences.set(MIGRATION_VERSION_KEY, MIGRATION_VERSION);
-        }
-    };
-
-    const resetSideFilters = () => {
-        // conditionally reset the filter to default to avoid none selected
-        const clear = (key) => {
-            const value = Number(localPreferences.get(key));
-            if ((value === 1) || (value === 2)) // affected values
-                localPreferences.remove(key);
-        };
-        clear("selected_category");
-        clear("selected_tag");
-        clear("selected_tracker");
-    };
 
     return exports();
 })();
