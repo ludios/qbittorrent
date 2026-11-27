@@ -107,15 +107,21 @@ void GUIAddTorrentManager::addTorrents(const QStringList &sources, const BitTorr
         return;
     }
 
-    // Each torrent that is being downloaded from a URL gets a dialog once it is downloaded
-    if ((m_dialogs.size() + m_downloadedTorrents.size() + sources.size()) > MAX_ADD_NEW_TORRENT_DIALOGS)
+    // A torrent that is being downloaded from a URL may get a dialog once it is downloaded
+    if ((m_dialogs.size() + m_downloadedTorrents.size() + m_admittedSourcesCount + sources.size()) > MAX_ADD_NEW_TORRENT_DIALOGS)
     {
         refuseTorrents(sources);
         return;
     }
 
+    // processTorrent() may run an event loop (it asks about a torrent that is already present),
+    // in which addTorrents() can be called again, so that call has to count the rest of `sources`
+    m_admittedSourcesCount += sources.size();
     for (const QString &source : sources)
+    {
+        --m_admittedSourcesCount;
         addTorrentWithDialog(source, params);
+    }
 }
 
 void GUIAddTorrentManager::addTorrentWithDialog(const QString &source, const BitTorrent::AddTorrentParams &params)
@@ -177,23 +183,27 @@ void GUIAddTorrentManager::refuseTorrents(const QStringList &sources)
     // One message box says how many torrents were refused since it was opened,
     // because the torrents may come one by one (e.g. each from its own command line)
     m_refusedTorrentsCount += sources.size();
-    const QString text = tr("qBittorrent opens at most %1 \"Add new torrent\" dialogs at a time."
-            " Torrents that were not added because of that: %2. The execution log lists them.")
-            .arg(MAX_ADD_NEW_TORRENT_DIALOGS).arg(m_refusedTorrentsCount);
-    if (m_refusedTorrentsMessageBox)
+    if (!m_refusedTorrentsMessageBox)
     {
-        m_refusedTorrentsMessageBox->setText(text);
-        return;
+        m_refusedTorrentsMessageBox = new QMessageBox(QMessageBox::Warning, tr("Torrents not added"), {}
+                , QMessageBox::Ok, app()->mainWindow());
+        m_refusedTorrentsMessageBox->setAttribute(Qt::WA_DeleteOnClose);
+        // Not modal, so that the dialogs that are open can still be used and closed
+        m_refusedTorrentsMessageBox->setModal(false);
+        connect(m_refusedTorrentsMessageBox, &QDialog::finished, this, [this]
+        {
+            // The closed message box is deleted only later
+            m_refusedTorrentsMessageBox.clear();
+            m_refusedTorrentsCount = 0;
+        });
     }
 
-    m_refusedTorrentsMessageBox = new QMessageBox(QMessageBox::Warning, tr("Torrents not added"), text
-            , QMessageBox::Ok, app()->mainWindow());
-    m_refusedTorrentsMessageBox->setAttribute(Qt::WA_DeleteOnClose);
-    connect(m_refusedTorrentsMessageBox, &QDialog::finished, this, [this]
-    {
-        m_refusedTorrentsCount = 0;
-    });
+    m_refusedTorrentsMessageBox->setText(tr("qBittorrent opens at most %1 \"Add new torrent\" dialogs at a time."
+            " Torrents that were not added because of that: %2. The execution log lists them.")
+            .arg(MAX_ADD_NEW_TORRENT_DIALOGS).arg(m_refusedTorrentsCount));
     m_refusedTorrentsMessageBox->show();
+    m_refusedTorrentsMessageBox->activateWindow();
+    m_refusedTorrentsMessageBox->raise();
 }
 
 void GUIAddTorrentManager::onDownloadFinished(const Net::DownloadResult &result)

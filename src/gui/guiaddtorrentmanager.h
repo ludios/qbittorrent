@@ -81,6 +81,7 @@ private:
 
     QHash<QString, BitTorrent::AddTorrentParams> m_downloadedTorrents;
     QHash<BitTorrent::InfoHash, AddNewTorrentDialog *> m_dialogs;
+    qsizetype m_admittedSourcesCount = 0;  // sources that addTorrents() admitted and has yet to process
     QPointer<QMessageBox> m_refusedTorrentsMessageBox;
     qsizetype m_refusedTorrentsCount = 0;
 };
