@@ -1768,8 +1768,8 @@ void TorrentImpl::recheckFileSizes()
         return;
     }
 
-    // When resume data has pieces, libtorrent checks it without reading any file: each wanted file of those
-    // pieces must exist, and be long enough to have its parts of them.
+    // When resume data has pieces, libtorrent checks it without reading any file: each file of those pieces
+    // must exist, and be long enough to have its parts of them. Unwanted files are skipped, except in seed mode.
     lt::add_torrent_params &p = m_ltAddTorrentParams;
 
     // If the resume data has fewer pieces than the torrent, libtorrent saved it during a check of the files,
@@ -1787,7 +1787,7 @@ void TorrentImpl::recheckFileSizes()
         // found to be bad or missing. Pieces that only padding fills belong to no file, so they are set
         // only when every file is wanted.
         const bool wantsEveryFile = !m_filePriorities.contains(DownloadPriority::Ignored);
-        const auto checkedPieces = std::exchange(p.have_pieces, {piecesCount(), wantsEveryFile});
+        const auto savedPieces = std::exchange(p.have_pieces, {piecesCount(), wantsEveryFile});
         if (!wantsEveryFile)
         {
             for (int i = 0; i < filesCount(); ++i)
@@ -1799,10 +1799,24 @@ void TorrentImpl::recheckFileSizes()
                     p.have_pieces.set_bit(lt::piece_index_t {piece});
             }
         }
-        for (const lt::piece_index_t piece : checkedPieces.range())
+
+        // The pieces that the check found so far, and those that it had found when the resume data was saved.
+        // It has checked the pieces up to the last of them, and up to where it got to by that save.
+        QBitArray foundPieces = m_pieces;
+        foundPieces.resize(piecesCount());
+        for (const lt::piece_index_t piece : savedPieces.range())
         {
-            if (!checkedPieces[piece])
-                p.have_pieces.clear_bit(piece);
+            if (savedPieces[piece])
+                foundPieces.setBit(static_cast<int>(piece));
+        }
+        qsizetype checkedCount = foundPieces.size();
+        while ((checkedCount > 0) && !foundPieces.testBit(checkedCount - 1))
+            --checkedCount;
+        checkedCount = std::max<qsizetype>(checkedCount, savedPieces.size());
+        for (int i = 0; i < checkedCount; ++i)
+        {
+            if (!foundPieces.testBit(i))
+                p.have_pieces.clear_bit(lt::piece_index_t {i});
         }
         p.unfinished_pieces.clear();
     }
