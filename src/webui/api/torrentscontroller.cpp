@@ -1836,6 +1836,16 @@ void TorrentsController::recheckAction()
     setResult(QString());
 }
 
+void TorrentsController::recheckFileSizesAction()
+{
+    requireParams({u"hashes"_s});
+
+    const QStringList hashes {params()[u"hashes"_s].split(u'|')};
+    applyToTorrents(hashes, [](BitTorrent::Torrent *const torrent) { torrent->recheckFileSizes(); });
+
+    setResult(QString());
+}
+
 void TorrentsController::reannounceAction()
 {
     requireParams({u"hashes"_s});

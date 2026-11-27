@@ -72,6 +72,7 @@ private slots:
     void startAction();
     void stopAction();
     void recheckAction();
+    void recheckFileSizesAction();
     void reannounceAction();
     void renameAction();
     void setCommentAction();

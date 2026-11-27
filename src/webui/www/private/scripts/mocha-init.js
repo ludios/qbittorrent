@@ -127,6 +127,7 @@ let stopFN = () => {};
 let startFN = () => {};
 let autoTorrentManagementFN = () => {};
 let recheckFN = () => {};
+let recheckFileSizesFN = () => {};
 let reannounceFN = () => {};
 let setLocationFN = () => {};
 let renameFN = () => {};
@@ -686,6 +687,26 @@ const initializeWindows = () => {
                         updateMainData();
                     });
             }
+        }
+    };
+
+    recheckFileSizesFN = () => {
+        const hashes = torrentsTable.selectedRowsIds();
+        if (hashes.length) {
+            fetch("api/v2/torrents/recheckFileSizes", {
+                    method: "POST",
+                    body: new URLSearchParams({
+                        hashes: hashes.join("|")
+                    })
+                })
+                .then((response) => {
+                    if (!response.ok) {
+                        alert("QBT_TR(Unable to recheck torrents.)QBT_TR[CONTEXT=HttpServer]");
+                        return;
+                    }
+
+                    updateMainData();
+                });
         }
     };
 

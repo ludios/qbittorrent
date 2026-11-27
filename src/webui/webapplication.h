@@ -213,6 +213,7 @@ private:
         {{u"torrents"_s, u"parseMetadata"_s}, Http::METHOD_POST},
         {{u"torrents"_s, u"reannounce"_s}, Http::METHOD_POST},
         {{u"torrents"_s, u"recheck"_s}, Http::METHOD_POST},
+        {{u"torrents"_s, u"recheckFileSizes"_s}, Http::METHOD_POST},
         {{u"torrents"_s, u"removeCategories"_s}, Http::METHOD_POST},
         {{u"torrents"_s, u"removeTags"_s}, Http::METHOD_POST},
         {{u"torrents"_s, u"removeTrackers"_s}, Http::METHOD_POST},
