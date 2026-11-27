@@ -44,6 +44,12 @@ window.qBittorrent.ClientData ??= (() => {
         #keyPrefix = "qbt_";
 
         /**
+         * Whether load() succeeded. Until it has, a write could only replace the stored data
+         * with what this page assumed in its absence, so no data is sent.
+         */
+        #loaded = false;
+
+        /**
          * The data of the write that hasn't been sent yet, or null when there is no such write
          * @type Record<string, any> | null
          */
@@ -96,6 +102,7 @@ window.qBittorrent.ClientData ??= (() => {
                 if (key.startsWith(this.#keyPrefix))
                     this.#cache.set(key.substring(this.#keyPrefix.length), value);
             }
+            this.#loaded = true;
         }
 
         /**
@@ -109,6 +116,8 @@ window.qBittorrent.ClientData ??= (() => {
         set(data) {
             for (const [key, value] of Object.entries(data))
                 this.#cache.set(key, value);
+            if (!this.#loaded)
+                return Promise.reject(new Error("Client data wasn't loaded, so it isn't stored either"));
 
             if (this.#unsentData === null) {
                 this.#unsentData = {};
