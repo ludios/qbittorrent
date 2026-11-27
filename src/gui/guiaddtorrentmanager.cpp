@@ -290,9 +290,10 @@ void GUIAddTorrentManager::processTorrent(const QString &source, const BitTorren
                 const QMessageBox::StandardButton btn = RaisedMessageBox::question(app()->mainWindow(), dialogCaption
                         , tr("Torrent '%1' is already in the transfer list. Do you want to merge trackers from new source?").arg(torrent->name())
                         , (QMessageBox::Yes | QMessageBox::No), (mergeTrackers ? QMessageBox::Yes : QMessageBox::No));
-                // The torrent may have been removed while the question was shown
+                // While the question was shown, the torrent may have been removed,
+                // or its metadata may have arrived and made it private
                 torrent = btSession()->findTorrent(infoHash);
-                if ((btn == QMessageBox::Yes) && torrent)
+                if ((btn == QMessageBox::Yes) && torrent && !torrent->isPrivate())
                 {
                     torrent->addTrackers(torrentDescr.trackers());
                     torrent->addUrlSeeds(torrentDescr.urlSeeds());
