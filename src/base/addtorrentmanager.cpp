@@ -84,10 +84,9 @@ bool AddTorrentManager::addTorrent(const QString &source, const BitTorrent::AddT
 
     const Path decodedPath {source.startsWith(u"file://", Qt::CaseInsensitive)
             ? QUrl::fromEncoded(source.toLocal8Bit()).toLocalFile() : source};
-    auto torrentFileGuard = std::make_shared<TorrentFileGuard>(decodedPath);
     if (const auto loadResult = BitTorrent::TorrentDescriptor::loadFromFile(decodedPath))
     {
-        setTorrentFileGuard(source, torrentFileGuard);
+        setTorrentFileGuard(source, std::make_shared<TorrentFileGuard>(decodedPath));
         return processTorrent(source, loadResult.value(), params);
     }
     else

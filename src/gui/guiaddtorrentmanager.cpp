@@ -160,9 +160,9 @@ void GUIAddTorrentManager::addTorrentWithDialog(const QString &source, const Bit
 
     const Path decodedPath {source.startsWith(u"file://", Qt::CaseInsensitive)
             ? QUrl::fromEncoded(source.toLocal8Bit()).toLocalFile() : source};
-    auto torrentFileGuard = std::make_shared<TorrentFileGuard>(decodedPath);
     if (const auto loadResult = BitTorrent::TorrentDescriptor::loadFromFile(decodedPath))
     {
+        auto torrentFileGuard = std::make_shared<TorrentFileGuard>(decodedPath);
         if (processTorrent(source, loadResult.value(), params))
             setTorrentFileGuard(source, torrentFileGuard);
     }
