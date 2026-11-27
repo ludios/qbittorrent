@@ -46,7 +46,10 @@ window.qBittorrent.Search ??= (() => {
         };
     };
 
-    const localPreferences = new window.qBittorrent.LocalPreferences.LocalPreferences();
+    // The search jobs belong to the WebUI session of this browser, so this browser keeps their list,
+    // instead of ClientData, which every browser gets.
+    const loadSearchJobs = () => JSON.parse(localStorage.getItem("search_jobs") ?? "[]");
+    const saveSearchJobs = (searchJobs) => localStorage.setItem("search_jobs", JSON.stringify(searchJobs));
 
     const searchTabIdPrefix = "Search-";
     let loadSearchPluginsTimer = -1;
@@ -196,7 +199,7 @@ window.qBittorrent.Search ??= (() => {
         });
 
         // restore search tabs
-        const searchJobs = JSON.parse(localPreferences.get("search_jobs", "[]"));
+        const searchJobs = loadSearchJobs();
         for (const { id, pattern } of searchJobs)
             createSearchTab(id, pattern);
     };
@@ -295,11 +298,11 @@ window.qBittorrent.Search ??= (() => {
             })
         });
 
-        const searchJobs = JSON.parse(localPreferences.get("search_jobs", "[]"));
+        const searchJobs = loadSearchJobs();
         const jobIndex = searchJobs.findIndex((job) => job.id === oldSearchId);
         if (jobIndex >= 0) {
             searchJobs[jobIndex].id = searchId;
-            localPreferences.set("search_jobs", JSON.stringify(searchJobs));
+            saveSearchJobs(searchJobs);
         }
 
         // update existing tab w/ new search id
@@ -347,11 +350,11 @@ window.qBittorrent.Search ??= (() => {
             })
         });
 
-        const searchJobs = JSON.parse(localPreferences.get("search_jobs", "[]"));
+        const searchJobs = loadSearchJobs();
         const jobIndex = searchJobs.findIndex((job) => job.id === searchId);
         if (jobIndex >= 0) {
             searchJobs.splice(jobIndex, 1);
-            localPreferences.set("search_jobs", JSON.stringify(searchJobs));
+            saveSearchJobs(searchJobs);
         }
 
         searchState.delete(searchId);
@@ -502,9 +505,9 @@ window.qBittorrent.Search ??= (() => {
                 const searchId = responseJSON.id;
                 createSearchTab(searchId, pattern);
 
-                const searchJobs = JSON.parse(localPreferences.get("search_jobs", "[]"));
+                const searchJobs = loadSearchJobs();
                 searchJobs.push({ id: searchId, pattern: pattern });
-                localPreferences.set("search_jobs", JSON.stringify(searchJobs));
+                saveSearchJobs(searchJobs);
                 updateSearchButtonState();
             });
     };
