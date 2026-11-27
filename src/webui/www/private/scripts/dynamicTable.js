@@ -1126,10 +1126,17 @@ window.qBittorrent.DynamicTable ??= (() => {
         }
 
         selectedRowsIdsInShownOrder() {
+            // sort the selected rows as getFilteredAndSortedRows() sorts the rows that it shows, without filtering
+            // them again: until a changed filter is applied, it would drop rows that are still shown
             const selectedRowIds = new Set(this.selectedRows);
-            return this.getFilteredAndSortedRows()
-                .map(row => row.rowId)
-                .filter(rowId => selectedRowIds.has(rowId));
+            const rows = [...this.getRowValues()].filter(row => selectedRowIds.has(row.rowId));
+            const column = this.columns[this.sortedColumn];
+            const isReverseSort = (this.reverseSort === "0");
+            rows.sort((row1, row2) => {
+                const result = column.compareRows(row1, row2);
+                return isReverseSort ? result : -result;
+            });
+            return rows.map(row => row.rowId);
         }
 
         getRowIds() {
