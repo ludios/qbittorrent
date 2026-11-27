@@ -1768,8 +1768,8 @@ void TorrentImpl::recheckFileSizes()
         return;
     }
 
-    // When resume data has pieces, libtorrent checks it without reading any file: the wanted files of those
-    // pieces must exist, and if the resume data has every piece, none of them may be smaller than the torrent says.
+    // When resume data has pieces, libtorrent checks it without reading any file: each wanted file of those
+    // pieces must exist, and be long enough to have its parts of them.
     lt::add_torrent_params &p = m_ltAddTorrentParams;
 
     // If the resume data has fewer pieces than the torrent, libtorrent saved it during a check of the files,

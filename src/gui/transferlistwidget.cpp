@@ -1023,7 +1023,7 @@ void TransferListWidget::displayListMenu()
     auto *actionForceRecheck = new QAction(UIThemeManager::instance()->getIcon(u"force-recheck"_s, u"document-edit-verify"_s), tr("Force rec&heck"), listMenu);
     connect(actionForceRecheck, &QAction::triggered, this, &TransferListWidget::recheckSelectedTorrents);
     auto *actionRecheckFileSizes = new QAction(UIThemeManager::instance()->getIcon(u"force-recheck"_s, u"document-edit-verify"_s), tr("Recheck file si&zes only"), listMenu);
-    actionRecheckFileSizes->setToolTip(tr("For a torrent with missing files, or whose check failed or hasn't finished: instead of hashing the files, check only that they exist and, if the torrent has every piece, that none is too small. A torrent that had finished downloading is assumed to have the pieces that its check didn't get to"));
+    actionRecheckFileSizes->setToolTip(tr("For a torrent with missing files, or whose check failed or hasn't finished: instead of hashing the files, check only that they exist and aren't too short for the pieces that the torrent has. A torrent that had finished downloading is assumed to have the pieces that its check didn't get to"));
     connect(actionRecheckFileSizes, &QAction::triggered, this, &TransferListWidget::recheckSelectedTorrentsFileSizes);
     auto *actionForceReannounce = new QAction(UIThemeManager::instance()->getIcon(u"reannounce"_s, u"document-edit-verify"_s), tr("Force r&eannounce"), listMenu);
     connect(actionForceReannounce, &QAction::triggered, this, &TransferListWidget::reannounceSelectedTorrents);
