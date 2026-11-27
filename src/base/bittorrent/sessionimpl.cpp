@@ -5478,7 +5478,8 @@ bool SessionImpl::addMoveTorrentStorageJob(TorrentImpl *torrent, const Path &new
 
 lt::torrent_handle SessionImpl::reloadTorrent(const lt::torrent_handle &currentHandle, lt::add_torrent_params params)
 {
-    m_nativeSession->remove_torrent(currentHandle, lt::session::delete_partfile);
+    // The reloaded torrent goes on using the part file, which has the parts of pieces that are in unwanted files
+    m_nativeSession->remove_torrent(currentHandle);
 
     auto *const extensionData = new ExtensionData;
     params.userdata = LTClientData(extensionData);
